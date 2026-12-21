@@ -4610,12 +4610,18 @@ fn collect_core_schema_hello_methods(raw: &mut Value, query_str: &str) -> (BTree
                 .and_then(Value::as_str)
                 .unwrap_or_default()
                 .to_owned();
+            let peer_method = entry
+                .get("peer_method")
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+                .unwrap_or_else(|| method_name.clone());
+            let peer_declared = entry.get("peer_declared").and_then(Value::as_bool) == Some(true);
             let is_core_route = entry.get("route").and_then(Value::as_str) == Some("herdr_core");
             if source == "herdr_core_hello" {
-                if method_name.trim().is_empty() {
+                if peer_method.trim().is_empty() {
                     complete_evidence = false;
                 } else {
-                    hello_methods.insert(method_name);
+                    hello_methods.insert(peer_method);
                 }
                 if entry.get("forwardable").and_then(Value::as_bool) == Some(false)
                     && let Some(obj) = entry.as_object_mut()
@@ -4628,6 +4634,9 @@ fn collect_core_schema_hello_methods(raw: &mut Value, query_str: &str) -> (BTree
             } else {
                 if is_core_route {
                     complete_evidence = false;
+                }
+                if peer_declared && !peer_method.trim().is_empty() {
+                    hello_methods.insert(peer_method);
                 }
                 if let Some((capability, reason)) =
                     runtime_adapter::herdr_core_local_method_refusal(&method_name)
@@ -12533,9 +12542,10 @@ pub(crate) mod tests {
         );
         let schema_methods = schema_json.payload["data"]["methods"].as_array().unwrap();
         assert!(schema_methods.iter().any(|m| {
-            m["source"] == json!("herdr_core_hello")
-                && m["method"] == json!("terminal.list")
-                && m["declared_only"] == json!(true)
+            m["method"] == json!("herdr_mcp.core.terminals.list")
+                && m["peer_method"] == json!("terminal.list")
+                && m["peer_declared"] == json!(true)
+                && m["callable"] == json!(true)
         }));
         assert!(schema_methods.iter().any(|m| {
             m["route"] == json!("workstation_local")

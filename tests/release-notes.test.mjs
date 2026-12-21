@@ -22,7 +22,7 @@ test("user publishes Chinese release notes | Given localized section headings | 
 test("release notes reject Main changes bullets without implementation PR links", async () => {
   const text = await readFile(join(ROOT, "docs/releases/v0.4.3.md"), "utf8");
   const broken = text.replace(
-    "https://github.com/dsshap/herdr-mcp/pull/228",
+    "PR #228",
     "PR-228",
   );
   const errors = validateReleaseNotes(TAG, broken);

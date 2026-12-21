@@ -620,7 +620,7 @@ test("execution lanes require explicit active device and portable repo/branch id
     expected_lease_generation: 1,
     idempotency_key: "lane-a",
     device_id: DEVICE_A,
-    repo_id: "https://github.com/WhShang/Herdr-MCP.git",
+    repo_id: "https://github.com/dsshap/herdr-mcp.git",
     base_commit: "e9281b488e093f522020db2a2c6100d92b69499f",
     branch_ref: "refs/heads/feat/lane-a",
     file_scope: ["edge/cloudflare/src"],

@@ -295,7 +295,14 @@ export async function startEdgeRuntime({ deviceId, profileSeed = "edge-runtime-h
   mkdirSync(devStateDir, { recursive: true });
   mkdirSync(stateDir, { recursive: true });
   mkdirSync(xdgConfigHome, { recursive: true });
-  writeFileSync(path.join(configDir, "config.json"), JSON.stringify({ edge: { device_id: deviceId } }));
+  // The browser-control/grant integration cases exercise the upstream relaxed
+  // remote-caller admission; the strict lockdown profile has its own focused
+  // tests. Keep the harness off the production lockdown allowlist so the
+  // runtime's grant/boundary gates are what the Edge cases observe.
+  writeFileSync(
+    path.join(configDir, "config.json"),
+    JSON.stringify({ edge: { device_id: deviceId }, remote_access: { profile: "relaxed" } }),
+  );
   const extensionIpcSocket = path.join(root, "extension.sock");
   const port = await freeLoopbackPort();
   const runtimeGeneration = generation ?? `harness-${createHash("sha256").update(root).digest("hex").slice(0, 24)}`;

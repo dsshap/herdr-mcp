@@ -8153,9 +8153,11 @@ mod tests {
                 .as_array()
                 .unwrap()
                 .iter()
-                .find(|row| row["method"] == "server.status")
-                .expect("server.status is declared");
-            assert_eq!(inspected["declared_only"], true, "{inspected}");
+                .find(|row| row["method"] == "herdr_mcp.core.status")
+                .expect("server.status must be advertised by its qualified callable name");
+            assert_eq!(inspected["peer_method"], "server.status", "{inspected}");
+            assert_eq!(inspected["peer_declared"], true, "{inspected}");
+            assert_eq!(inspected["callable"], true, "{inspected}");
             let core_id = methods["herdr_core"]["core_id"].clone();
             let target = methods["herdr_core"]["target_ref"]
                 .as_str()
@@ -8170,6 +8172,47 @@ mod tests {
                     .is_some_and(|value| value.contains("not_asserted")),
                 "{inspect}"
             );
+            // Capability discovery must expose fully-qualified callable names,
+            // never raw herdr-core peer verbs such as `terminal.list`.
+            let inspect_methods = inspect["herdr_core"]["methods"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter_map(Value::as_str)
+                .collect::<Vec<_>>();
+            for qualified in [
+                "herdr_mcp.core.status",
+                "herdr_mcp.core.terminals.list",
+                "herdr_mcp.core.terminals.get",
+                "herdr_mcp.core.terminals.read",
+                "herdr_mcp.core.terminals.send",
+                "herdr_mcp.terminal.run",
+                "herdr_mcp.machine.exec",
+            ] {
+                assert!(
+                    inspect_methods.contains(&qualified),
+                    "{qualified} missing from herdr_inspect methods: {inspect}"
+                );
+            }
+            for raw_peer_verb in [
+                "server.status",
+                "terminal.list",
+                "terminal.get",
+                "terminal.read",
+                "terminal.send",
+                "terminal.run",
+                "terminal.kill",
+                "machine.exec",
+                "file.read",
+                "file.write",
+                "file.edit",
+                "events.subscribe",
+            ] {
+                assert!(
+                    !inspect_methods.contains(&raw_peer_verb),
+                    "raw peer verb {raw_peer_verb} leaked into herdr_inspect methods: {inspect}"
+                );
+            }
 
             let status = call_public_tool(
                 &app,

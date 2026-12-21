@@ -30,7 +30,7 @@ import { applyTextReplacements, parseJsonRootObject, type JsonObjectMember } fro
 export const MCP_SERVER_NAME = "herdr-mcp";
 export const MCP_LEGACY_PROTOCOL = "2025-11-25";
 const HERDR_SERVER_INSTRUCTIONS =
-  "Herdr connects this conversation to the user's enrolled workstations and keeps each request scoped to the selected device and project.";
+  "Herdr connects this conversation to the user's enrolled workstations and keeps each request scoped to the selected device and project. For the top-level `device` argument, use an exact immutable `device_id` (preferred) or exact unique `name`/`device_name` from `herdr_devices`; omit `device` when only one workstation is routable. Never send `workstation_id`, `core_name`, or a Herdr saved-machine label as `device`. When reporting a terminal or tab to the user, refer to it by its human-readable `display_name`, `tab_name`, or `labels.where` value when present, not the opaque `tN` terminal address; keep the address only for tool arguments.";
 /** ChatGPT/OpenAI connector probe version; advertised on discover only. */
 export const OPENAI_PROBE_PROTOCOL = "2026-07-28" as const;
 export const MCP_SUPPORTED_PROTOCOLS = [
@@ -746,6 +746,30 @@ async function evaluateCrossDeviceGrant(params: {
   return { kind: "allow", route: resolved };
 }
 
+/**
+ * Structured, model-visible facts about the Edge-only `device` routing
+ * selector. Advisory prose keys (`*_hint`, `next_action`, `instructions`) are
+ * stripped from model-visible results by `mcp-result.ts`, so keep the accepted
+ * fields and the non-selector field names as plain structured data.
+ */
+function deviceSelectorFacts() {
+  return {
+    argument: "device",
+    accepted_fields: ["device_id", "device_name", "name"],
+    preferred_field: "device_id",
+    immutable_field: "device_id",
+    source_tool: "herdr_devices",
+    non_selector_fields: ["workstation_id", "runtime_generation", "core_name", "hc_machine"],
+  };
+}
+
+function routeDeviceProvenance(deviceId: string | null | undefined, deviceName?: string) {
+  return {
+    ...(deviceId ? { device_id: deviceId } : {}),
+    ...(deviceName ? { device_name: deviceName } : {}),
+  };
+}
+
 function routeErrorResponse(
   id: JsonRpcId,
   args: Record<string, unknown>,
@@ -766,8 +790,16 @@ function routeErrorResponse(
     delivery_state: "not_delivered",
     failure_layer: "edge_routing",
     requested_target: args.target ?? args.pane_id ?? args.pane ?? args.workspace_id ?? args.workspace ?? null,
+    requested_device: typeof args.device === "string" ? args.device : null,
+    ...(route.selected_device
+      ? {
+          device_id: route.selected_device.device_id,
+          device_name: route.selected_device.name,
+        }
+      : {}),
     selected_device: route.selected_device ?? null,
     candidate_devices: route.candidate_devices ?? [],
+    device_selector_facts: deviceSelectorFacts(),
     ...(route.code === "device_ambiguous" && client?.connectorId
       ? { connector_id: client.connectorId }
       : {}),
@@ -891,6 +923,8 @@ function relayErrorToolResult(
   requestId: string,
   workstationId: string,
   deps?: McpDeps,
+  deviceId?: string | null,
+  deviceName?: string,
 ): Record<string, unknown> {
   const supersededDetails = error.code === "runtime_generation_superseded_before_dispatch" && isRecord(error.details)
     ? error.details
@@ -932,6 +966,7 @@ function relayErrorToolResult(
         : {}),
       request_id: requestId,
       workstation_id: workstationId,
+      ...routeDeviceProvenance(deviceId, deviceName),
     },
     true,
   );
@@ -1250,6 +1285,7 @@ export async function handleMcp(
         return rpcResult(id, callToolResult({
           ok: true,
           devices: annotatedDevices,
+          device_selector_facts: deviceSelectorFacts(),
           ...(boundDeviceId
             ? {
                 scope: "bound_device",
@@ -1829,6 +1865,8 @@ export async function handleMcp(
           retryable: false,
           delivery_state: "not_delivered",
           failure_layer: "edge_routing",
+          field: "device",
+          device_selector_facts: deviceSelectorFacts(),
           next_action: "retry the browser operation with an explicit enrolled device selector",
         }, true));
       }
@@ -1843,6 +1881,8 @@ export async function handleMcp(
           retryable: false,
           delivery_state: "not_delivered",
           failure_layer: "edge_routing",
+          field: "device",
+          device_selector_facts: deviceSelectorFacts(),
           next_action: "retry the text transfer with an explicit enrolled device selector",
         }, true));
       }
@@ -1854,6 +1894,8 @@ export async function handleMcp(
           retryable: false,
           delivery_state: "not_delivered",
           failure_layer: "edge_routing",
+          field: "device",
+          device_selector_facts: deviceSelectorFacts(),
           next_action: "remove pane/workspace refs from text-transfer params and use only the explicit device selector",
         }, true));
       }
@@ -2143,6 +2185,7 @@ export async function handleMcp(
               message: String(error),
               request_id: activeRequestId,
               workstation_id: route.workstation_id,
+              ...routeDeviceProvenance(route.device_id, route.device_name),
             },
             true,
           ),
@@ -2192,6 +2235,7 @@ export async function handleMcp(
                 : null,
               request_id: activeRequestId,
               workstation_id: route.workstation_id,
+              ...routeDeviceProvenance(route.device_id, route.device_name),
             },
             true,
           ),
@@ -2285,6 +2329,7 @@ export async function handleMcp(
             delivery_state: "delivery_unknown",
             request_id: activeRequestId,
             workstation_id: route.workstation_id,
+            ...routeDeviceProvenance(route.device_id, route.device_name),
           },
           true,
         ),
@@ -2308,10 +2353,10 @@ export async function handleMcp(
       );
     }
     if (forwarded.status === "ok" && forwarded.completion?.status === "error") {
-      return rpcResult(id, annotateConnectorDenial(relayErrorToolResult(forwarded.completion.error, activeRequestId, route.workstation_id, deps), deps.client));
+      return rpcResult(id, annotateConnectorDenial(relayErrorToolResult(forwarded.completion.error, activeRequestId, route.workstation_id, deps, route.device_id, route.device_name ?? forwarded.route_device_name), deps.client));
     }
     if (forwarded.status === "error" && forwarded.error) {
-      return rpcResult(id, annotateConnectorDenial(relayErrorToolResult(forwarded.error, activeRequestId, route.workstation_id, deps), deps.client));
+      return rpcResult(id, annotateConnectorDenial(relayErrorToolResult(forwarded.error, activeRequestId, route.workstation_id, deps, route.device_id, route.device_name ?? forwarded.route_device_name), deps.client));
     }
     return rpcResult(
       id,
@@ -2323,6 +2368,7 @@ export async function handleMcp(
           delivery_state: "delivery_unknown",
           request_id: activeRequestId,
           workstation_id: route.workstation_id,
+          ...routeDeviceProvenance(route.device_id, route.device_name ?? forwarded.route_device_name),
         },
         true,
       ),

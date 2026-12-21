@@ -1281,7 +1281,7 @@ pub fn local_method_schemas(query: &str) -> Vec<Value> {
             "source": "herdr_mcp_local",
             "schema_version": 1,
             "access": "read_only",
-            "description": "Explicit read-only terminal list from the local herdr-core (Herdr app / hc) runtime (bounded to at most 100 entries). Reports runtime='herdr-core' and terminal_ownership='not_asserted'; never falls back to Herdr TUI.",
+            "description": "Explicit read-only terminal list from the local herdr-core (Herdr app / hc) runtime (bounded to at most 100 entries). Each terminal projects human-readable `workspace_name`, `tab_name`, and `display_name` fields from `labels.where`; refer to tabs by those names in user-facing text and use `address` only as the terminal argument. Reports runtime='herdr-core' and terminal_ownership='not_asserted'; never falls back to Herdr TUI.",
             "params": {
                 "properties": {
                     "all": {"type": ["boolean", "null"]},
@@ -1300,7 +1300,7 @@ pub fn local_method_schemas(query: &str) -> Vec<Value> {
             "source": "herdr_mcp_local",
             "schema_version": 1,
             "access": "read_only",
-            "description": "Explicit read-only single terminal lookup from the local herdr-core (Herdr app / hc) runtime. Reports runtime='herdr-core' and terminal_ownership='not_asserted'; never falls back to Herdr TUI.",
+            "description": "Explicit read-only single terminal lookup from the local herdr-core (Herdr app / hc) runtime. Projects human-readable `workspace_name`, `tab_name`, and `display_name` fields from `labels.where`; refer to the tab by its display name in user-facing text and use `address` only as the terminal argument. Reports runtime='herdr-core' and terminal_ownership='not_asserted'; never falls back to Herdr TUI.",
             "params": {
                 "properties": {
                     "terminal": {"type": "string", "minLength": 1, "maxLength": 128}

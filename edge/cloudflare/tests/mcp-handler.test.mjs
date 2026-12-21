@@ -319,7 +319,7 @@ test("user discovers consistent first-party public tools | Given a dev or prod E
     const listed = await handleMcp(req(`list-${edgeEnv}`, "tools/list", {}), "w1", d.value);
     assert.equal(
       initialize.body.result.instructions,
-      "Herdr connects this conversation to the user's enrolled workstations and keeps each request scoped to the selected device and project.",
+      "Herdr connects this conversation to the user's enrolled workstations and keeps each request scoped to the selected device and project. For the top-level `device` argument, use an exact immutable `device_id` (preferred) or exact unique `name`/`device_name` from `herdr_devices`; omit `device` when only one workstation is routable. Never send `workstation_id`, `core_name`, or a Herdr saved-machine label as `device`. When reporting a terminal or tab to the user, refer to it by its human-readable `display_name`, `tab_name`, or `labels.where` value when present, not the opaque `tN` terminal address; keep the address only for tool arguments.",
     );
     assert.equal(discover.body.result.instructions, initialize.body.result.instructions);
     assert.doesNotMatch(initialize.body.result.instructions, /contract epoch|runtime contract/i);
@@ -785,6 +785,14 @@ test("user gets device facts without advisory prose | Given Edge-local device in
   assert.deepEqual(r.body.result.structuredContent.devices, devices);
   assert.equal(r.body.result.structuredContent.pairing_hint, undefined);
   assert.equal(r.body.result.structuredContent.revoke_hint, undefined);
+  assert.deepEqual(r.body.result.structuredContent.device_selector_facts, {
+    argument: "device",
+    accepted_fields: ["device_id", "device_name", "name"],
+    preferred_field: "device_id",
+    immutable_field: "device_id",
+    source_tool: "herdr_devices",
+    non_selector_fields: ["workstation_id", "runtime_generation", "core_name", "hc_machine"],
+  });
   assert.equal(d.calls.length, 0);
 });
 
@@ -2654,6 +2662,8 @@ test("user calls every page-scoped method without a device | Given page-scoped f
     );
     assert.equal(res.body.result.isError, true, `${method} must fail closed without a device`);
     assert.equal(res.body.result.structuredContent.code, "device_required", method);
+    assert.equal(res.body.result.structuredContent.field, "device", method);
+    assert.equal(res.body.result.structuredContent.device_selector_facts.preferred_field, "device_id", method);
     assert.equal(res.body.result.structuredContent.delivery_state, "not_delivered", method);
     assert.equal(d.calls.length, 0, `${method} must not forward without a routed device`);
   }
@@ -3204,6 +3214,44 @@ test("user Given an ambiguous device route When the caller connector holds grant
   assert.equal(structured.connector_id, "conn_prod_12345678");
   assert.deepEqual(structured.granted_device_ids, ["dev_01M1BDHFE8TJ2PZGQAAG4T1A3V"]);
   assert.equal(structured.recommended_device_id, "dev_01M1BDHFE8TJ2PZGQAAG4T1A3V");
+  assert.equal(structured.requested_device, null);
+  assert.equal(structured.device_selector_facts.argument, "device");
+  assert.deepEqual(structured.device_selector_facts.accepted_fields, ["device_id", "device_name", "name"]);
+  assert.equal(structured.device_selector_facts.preferred_field, "device_id");
+});
+
+test("user sees routed device provenance on relay errors | Given an explicit device route | When the workstation returns a relay error | Then device_id and device_name accompany workstation_id", async () => {
+  const d = deps({
+    resolveDevice: async () => ({
+      ok: true,
+      device_id: DEVICE_A,
+      device_name: "devbox",
+      workstation_id: "legacy-ws",
+      routing_reason: "explicit_device",
+    }),
+    forward: async () => new Response(JSON.stringify({
+      status: "ok",
+      completion: {
+        status: "error",
+        error: {
+          code: "workstation_offline",
+          retryable: true,
+          delivery_state: "not_delivered",
+          message: "workstation offline",
+        },
+      },
+    }), { headers: { "content-type": "application/json" } }),
+  });
+  const res = await handleMcp(req("relay-provenance", "tools/call", {
+    name: "herdr_inspect",
+    arguments: { device: "devbox" },
+  }), "legacy-default", d.value);
+  const structured = res.body.result.structuredContent;
+  assert.equal(structured.ok, false);
+  assert.equal(structured.code, "workstation_offline");
+  assert.equal(structured.workstation_id, "legacy-ws");
+  assert.equal(structured.device_id, DEVICE_A);
+  assert.equal(structured.device_name, "devbox");
 });
 
 test("user calls tools across client request shapes | Given namespaced tool names, stringified or null arguments, object params, misplaced params keys, and null device | When tools/call executes at Edge | Then valid shapes normalize and invalid shapes fail closed", async () => {
