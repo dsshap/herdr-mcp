@@ -34,14 +34,14 @@ async function loadRelays() {
       name: "deno",
       mod: denoMod,
       pathPrefix: undefined,
-      baseUrl: "https://relay.herdr-mcp.deno.net",
+      baseUrl: "https://relay-a.example",
       handler: (req, opts) => denoMod.handleRequest(req, opts),
     },
     {
       name: "supabase",
       mod: supabaseMod,
       pathPrefix: "/herdr-relay",
-      baseUrl: "https://sppeaueojvcxifimozqx.supabase.co/herdr-relay",
+      baseUrl: "https://relay-b.example/herdr-relay",
       handler: (req, opts) => (opts ? supabaseMod.handleRequest(req, { ...opts, pathPrefix: "/herdr-relay" }) : capturedServe(req)),
     },
   ];
@@ -247,7 +247,7 @@ test("user is protected from SSRF, malformed Origin, scheme downgrade, bad schem
 
 test("user connects WebSocket through relay with Ed25519 signature and no devsec_ | Given WS upgrade with herdr-sig.v1 subprotocol or x-herdr-auth-* headers | When validateRelayRequest checks both relays | Then Ed25519 credentials pass through without devsec_, mismatched x-herdr-workstation fails 400, and mixed credentials fail", async () => {
   const relays = await loadRelays();
-  const wsUrl = new URL("https://relay.herdr-mcp.deno.net/v1/my-team.workers.dev/ws/dev_01ARZ3NDEKTSV4RRFFQ69G5FAV");
+  const wsUrl = new URL("https://relay-a.example/v1/my-team.workers.dev/ws/dev_01ARZ3NDEKTSV4RRFFQ69G5FAV");
   const sigProto = `herdr-sig.v1.${VALID_CHALLENGE_ID}.${VALID_SIG_B64U}`;
 
   for (const relay of relays) {

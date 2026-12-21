@@ -981,7 +981,7 @@ mod tests {
         fs::create_dir_all(&config_dir).unwrap();
         fs::write(
             config_dir.join("config.json"),
-            r#"{"edge":{"public_origin":"https://herdr-mcp.agentforme.cc.cd"}}"#,
+            r#"{"edge":{"public_origin":"https://herdr-mcp.example.com"}}"#,
         )
         .unwrap();
         let program = candidate_program_arguments(&home).unwrap();
@@ -990,7 +990,7 @@ mod tests {
         let xml = String::from_utf8_lossy(&bytes);
         assert!(xml.contains("runtime/current/herdr-mcp"));
         assert!(xml.contains("herdr-edge-prod-link-secret"));
-        assert!(xml.contains("wss://herdr-mcp.agentforme.cc.cd/ws"));
+        assert!(xml.contains("wss://herdr-mcp.example.com/ws"));
         assert!(!xml.contains("wss://herdr-edge-prod.example/ws"));
         assert!(!xml.contains("should-be-stripped"));
         assert!(keys.contains(&"HERDR_LINK_KEYCHAIN_SERVICE".to_owned()));

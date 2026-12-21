@@ -3375,7 +3375,14 @@ fn service_environment(
     generation: &PreparedGeneration,
 ) -> Result<BTreeMap<String, String>, String> {
     let mut out = BTreeMap::new();
-    let preserve = ["HERDR_MCP_BASE_URL", "HERDR_SOCKET_PATH", "PATH"];
+    let preserve = [
+        "HERDR_MCP_BASE_URL",
+        "HERDR_SOCKET_PATH",
+        "PATH",
+        "HERDR_MCP_READONLY",
+        "HERDR_MCP_WRITE_ROOTS",
+        "HERDR_MCP_AGENT_ALLOW",
+    ];
     for key in preserve {
         if let Some(value) = inherited.get(key).filter(|value| !value.is_empty()) {
             out.insert(key.to_owned(), value.clone());
@@ -4676,6 +4683,7 @@ fn wait_for_service_health(
 ) -> Result<(), String> {
     wait_for_launchd_started(service_label)?;
     let deadline = Instant::now() + HEALTH_BUDGET;
+    let mut last_single_host_health: Option<Value> = None;
     while Instant::now() < deadline {
         let healthy = match descriptor.kind {
             ServiceKind::Rust if descriptor.layout.is_some_and(ServiceLayout::is_single_host) => {
@@ -4684,8 +4692,11 @@ fn wait_for_service_health(
                     .get("HERDR_MCP_RUNTIME_GENERATION")
                     .zip(launchd_service_pid(service_label))
                     .is_some_and(|(generation, pid)| {
-                        fetch_health_payload(port)
-                            .is_some_and(|health| host_health_matches(&health, generation, pid))
+                        fetch_health_payload(port).is_some_and(|health| {
+                            let ok = host_health_matches(&health, generation, pid);
+                            last_single_host_health = Some(health);
+                            ok
+                        })
                     })
             }
             ServiceKind::Rust => health_once_for_generation(
@@ -4704,9 +4715,12 @@ fn wait_for_service_health(
         thread::sleep(Duration::from_millis(150));
     }
     Err(format!(
-        "restored {} service did not become healthy on 127.0.0.1:{port} within {}s",
+        "restored {} service did not become healthy on 127.0.0.1:{port} within {}s (last_health={})",
         service_kind_name(&descriptor.kind),
-        HEALTH_BUDGET.as_secs()
+        HEALTH_BUDGET.as_secs(),
+        last_single_host_health
+            .map(|health| health.to_string())
+            .unwrap_or_else(|| "none".to_owned())
     ))
 }
 
@@ -5374,7 +5388,16 @@ mod tests {
     }
 
     pub(super) fn root(label: &str) -> PathBuf {
-        env::temp_dir().join(format!(
+        // Keep isolated service fixture paths short and symlink-free: the
+        // managed extension IPC Unix socket must stay under SUN_LEN (104 bytes
+        // on macOS), which /var/folders/... temp dirs exceed once the
+        // per-test service label and /config/extension.sock are appended.
+        let base = if cfg!(target_os = "macos") && Path::new("/private/tmp").is_dir() {
+            PathBuf::from("/private/tmp")
+        } else {
+            fs::canonicalize(env::temp_dir()).unwrap_or_else(|_| env::temp_dir())
+        };
+        base.join(format!(
             "herdr-mcp-service-{label}-{}-{}",
             std::process::id(),
             NEXT.fetch_add(1, Ordering::Relaxed)

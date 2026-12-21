@@ -3337,7 +3337,7 @@ fn legacy_worker_swap_committed(job: &UpdateJobRecord, current_version: &str) ->
     legacy_worker_update_detail(job.detail.as_deref()) && job.version == current_version
 }
 
-pub(crate) const STOCK_1_4_1_STEPPING_STONE_NEXT_ACTION: &str = "herdr-mcp update apply --manifest https://github.com/whshang/herdr-mcp/releases/download/v1.5.2/runtime-manifest.json";
+pub(crate) const STOCK_1_4_1_STEPPING_STONE_NEXT_ACTION: &str = "herdr-mcp update apply --manifest https://github.com/dsshap/herdr-mcp/releases/download/v1.5.2/runtime-manifest.json";
 
 // Stock v1.4.1 `update_status_view` (`v1.4.1:updater.rs:2853-2860`) hardcodes top-level
 // `next_action` to `"herdr-mcp update apply"` or `"herdr-mcp worker update"` without reading
@@ -7602,17 +7602,17 @@ mod tests {
                 .build()
                 .unwrap()
         };
-        let api = request("https://api.github.com/repos/whshang/herdr-mcp/releases");
+        let api = request("https://api.github.com/repos/dsshap/herdr-mcp/releases");
         let header = api.headers().get(reqwest::header::AUTHORIZATION).unwrap();
         assert_eq!(header.to_str().unwrap(), "Bearer ghp_test_token");
         assert!(header.is_sensitive());
         for anonymous in [
             "https://objects.githubusercontent.com/a/b",
             "https://release-assets.githubusercontent.com/a/b",
-            "https://github.com/whshang/herdr-mcp/releases/download/v1/x",
+            "https://github.com/dsshap/herdr-mcp/releases/download/v1/x",
             "https://api.github.com.example.test/releases",
             "https://sub.api.github.com/releases",
-            "http://api.github.com/repos/whshang/herdr-mcp/releases",
+            "http://api.github.com/repos/dsshap/herdr-mcp/releases",
             "https://API.github.com.example.test/releases",
             "https://[::1]/releases",
         ] {

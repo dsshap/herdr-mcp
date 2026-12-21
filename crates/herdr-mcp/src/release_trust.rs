@@ -16,8 +16,8 @@ use x509_cert::{
 };
 
 pub const MANIFEST_SCHEMA_VERSION: u64 = 2;
-pub const RELEASE_REPOSITORY: &str = "whshang/herdr-mcp";
-pub const RELEASE_REPOSITORY_ID: u64 = 1_340_180_695;
+pub const RELEASE_REPOSITORY: &str = "dsshap/herdr-mcp";
+pub const RELEASE_REPOSITORY_ID: u64 = 1_505_875_814;
 pub const RELEASE_WORKFLOW: &str = ".github/workflows/rust-release.yml";
 pub const RELEASE_WORKFLOW_NAME: &str = "Rust Release";
 pub const RELEASE_ISSUER: &str = "https://token.actions.githubusercontent.com";
@@ -417,12 +417,15 @@ mod tests {
     const ALPHA3_COMMIT: &str = "ab9eebb1af8e28cdf6d2f915b518a9a6fc9761e9";
 
     fn alpha3_identity() -> ReleaseIdentity {
+        // The captured GitHub attestation fixture was issued for the upstream
+        // repository before this fork rebranded RELEASE_REPOSITORY. Verify the
+        // bundle against the identity it actually certifies.
         ReleaseIdentity {
             tag: "v0.4.0-alpha.3".to_owned(),
             source_commit: ALPHA3_COMMIT.to_owned(),
             source_ref: "refs/tags/v0.4.0-alpha.3".to_owned(),
-            repository: RELEASE_REPOSITORY.to_owned(),
-            repository_id: RELEASE_REPOSITORY_ID,
+            repository: "whshang/herdr-mcp".to_owned(),
+            repository_id: 1_340_180_695,
             workflow: RELEASE_WORKFLOW.to_owned(),
             workflow_name: RELEASE_WORKFLOW_NAME.to_owned(),
             issuer: RELEASE_ISSUER.to_owned(),

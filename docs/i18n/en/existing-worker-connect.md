@@ -68,7 +68,7 @@ After the pairing is consumed, `worker connect` installs/starts the local servic
 For an Agent-assisted setup, paste this sentence on the new computer:
 
 ```text
-Connect this computer to my existing Herdr fleet by following https://github.com/whshang/herdr-mcp/blob/main/docs/i18n/en/existing-worker-connect.md; use this pairing address: <pairing-address>, ask me for the 6-digit verification code only when the CLI prompts for it, then verify this device appears online in the same Worker.
+Connect this computer to my existing Herdr fleet by following https://github.com/dsshap/herdr-mcp/blob/main/docs/i18n/en/existing-worker-connect.md; use this pairing address: <pairing-address>, ask me for the 6-digit verification code only when the CLI prompts for it, then verify this device appears online in the same Worker.
 ```
 
 ### 3. Verify the new device

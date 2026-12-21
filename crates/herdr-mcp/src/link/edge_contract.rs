@@ -218,8 +218,8 @@ mod tests {
     #[test]
     fn health_url_maps_wss_ws_base() {
         assert_eq!(
-            health_url_from_edge_ws("wss://herdr-edge-prod.whshang.workers.dev/ws").unwrap(),
-            "https://herdr-edge-prod.whshang.workers.dev/health"
+            health_url_from_edge_ws("wss://herdr-edge-prod.example/ws").unwrap(),
+            "https://herdr-edge-prod.example/health"
         );
         assert_eq!(
             health_url_from_edge_ws("ws://127.0.0.1:8787/ws").unwrap(),

@@ -1234,7 +1234,7 @@ fn pairing_created_text(
         Locale::Ja => "ja",
     };
     let docs_url = format!(
-        "https://github.com/whshang/herdr-mcp/blob/main/docs/i18n/{docs_locale}/existing-worker-connect.md"
+        "https://github.com/dsshap/herdr-mcp/blob/main/docs/i18n/{docs_locale}/existing-worker-connect.md"
     );
     // The verification code is never part of either copyable line.
     let connect_command = format!("herdr-mcp worker connect \"{pairing_address}\"");
@@ -8835,7 +8835,7 @@ mod tests {
             herdr_socket: None,
         };
         let config = Config {
-            edge_public_origin: Some("https://herdr-edge-dev.whshang.workers.dev".to_owned()),
+            edge_public_origin: Some("https://herdr-edge-dev.example".to_owned()),
             edge_device_id: None,
             ..Config::default()
         };
@@ -10809,9 +10809,7 @@ mod pairing_via_relay_tests {
                     "req",
                     "-x509",
                     "-newkey",
-                    "ec",
-                    "-pkeyopt",
-                    "ec_paramgen_curve:prime256v1",
+                    "rsa:2048",
                     "-nodes",
                     "-keyout",
                     ca_key.to_str().unwrap(),
@@ -10859,9 +10857,7 @@ mod pairing_via_relay_tests {
                 .args([
                     "req",
                     "-newkey",
-                    "ec",
-                    "-pkeyopt",
-                    "ec_paramgen_curve:prime256v1",
+                    "rsa:2048",
                     "-nodes",
                     "-keyout",
                     key_pem.to_str().unwrap(),
@@ -10909,6 +10905,7 @@ mod pairing_via_relay_tests {
                     "-CAkey",
                     ca_key.to_str().unwrap(),
                     "-CAcreateserial",
+                    "-sha256",
                     "-out",
                     crt_pem.to_str().unwrap(),
                     "-days",
@@ -11515,26 +11512,20 @@ mod pairing_via_relay_tests {
         assert!(pairing_via_relay_enabled(true, None));
 
         let embedded = crate::link::ladder::default_embedded_relays();
-        assert_eq!(embedded.len(), 2);
-        let (deno_health, deno_consume) =
-            relay_pairing_urls(&embedded[0], "edge.example.com").unwrap();
+        assert!(embedded.is_empty(), "lockdown build embeds no relays");
+        let fixture = crate::link::ladder::RelayEndpoint {
+            id: "fixture".to_owned(),
+            url: "https://relay.example.test/v1".to_owned(),
+            priority: 200,
+            weight: 100,
+            failure_domain: "test".to_owned(),
+            enabled: true,
+        };
+        let (health, consume) = relay_pairing_urls(&fixture, "edge.example.com").unwrap();
+        assert_eq!(health.as_str(), "https://relay.example.test/health");
         assert_eq!(
-            deno_health.as_str(),
-            "https://relay.herdr-mcp.deno.net/health"
-        );
-        assert_eq!(
-            deno_consume.as_str(),
-            "https://relay.herdr-mcp.deno.net/v1/pairing/edge.example.com/consume"
-        );
-        let (supa_health, supa_consume) =
-            relay_pairing_urls(&embedded[1], "edge.example.com").unwrap();
-        assert_eq!(
-            supa_health.as_str(),
-            "https://sppeaueojvcxifimozqx.supabase.co/functions/v1/herdr-relay/health"
-        );
-        assert_eq!(
-            supa_consume.as_str(),
-            "https://sppeaueojvcxifimozqx.supabase.co/functions/v1/herdr-relay/v1/pairing/edge.example.com/consume"
+            consume.as_str(),
+            "https://relay.example.test/v1/pairing/edge.example.com/consume"
         );
 
         let pki = TestPki::new("positive");
@@ -13500,7 +13491,14 @@ mod pairing_via_relay_tests {
             cred_dir.join(format!("herdr-edge-link-{existing_device}__existing.cred"));
         fs::write(&existing_cred_file, existing_secret).unwrap();
 
-        let embedded_relays = crate::link::ladder::default_embedded_relays();
+        let embedded_relays = vec![crate::link::ladder::RelayEndpoint {
+            id: "fixture".to_owned(),
+            url: "wss://relay.example.test/v1".to_owned(),
+            priority: 200,
+            weight: 100,
+            failure_domain: "test".to_owned(),
+            enabled: true,
+        }];
         let build_wss_routes = |cfg: &Config| {
             let edge_ws_url = cfg.edge_ws_url().unwrap().expect("edge_ws_url must exist");
             let device_id = cfg.edge_device_id.as_deref().expect("device_id must exist");
@@ -15697,7 +15695,14 @@ mod pairing_via_relay_tests {
             "relay pairing must persist validated workers.dev link_upstream_origin"
         );
 
-        let embedded = crate::link::ladder::default_embedded_relays();
+        let embedded = vec![crate::link::ladder::RelayEndpoint {
+            id: "fixture".to_owned(),
+            url: "wss://relay.example.test/v1".to_owned(),
+            priority: 200,
+            weight: 100,
+            failure_domain: "test".to_owned(),
+            enabled: true,
+        }];
         let edge_ws_url = persisted.edge_ws_url().unwrap().unwrap();
         let ladder = crate::link::ladder::TransportLadder::from_config(
             &edge_ws_url,

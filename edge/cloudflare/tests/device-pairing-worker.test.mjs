@@ -2400,16 +2400,16 @@ test("user owner labels a connector | Given an approved connector whose client_n
   assert.equal(cursorNamed.client_name, "Cursor");
   const before = cursorNamed.grant_generation;
 
-  const spoofed = await approveConnector(h.env, "grokbot-whshang@gmail.com");
+  const spoofed = await approveConnector(h.env, "grokbot@example.com");
   assert.equal(spoofed.platform_account, null, "client-controlled client_name is never auto-labeled as a platform account");
 
   const labeled = await worker.fetch(post("/connectors/label", {
     connector_id: cursorNamed.connector_id,
-    platform_account: "chatgpt-whshang1@gmail.com",
+    platform_account: "chatgpt-user@example.com",
   }, "owner-secret"), h.env);
   assert.equal(labeled.status, 200);
   const labeledBody = await labeled.json();
-  assert.equal(labeledBody.platform_account, "chatgpt-whshang1@gmail.com");
+  assert.equal(labeledBody.platform_account, "chatgpt-user@example.com");
   assert.equal(labeledBody.grant_generation, before);
 
   const rejected = await worker.fetch(post("/connectors/label", {

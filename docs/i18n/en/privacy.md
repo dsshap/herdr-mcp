@@ -80,6 +80,6 @@ If extension behavior changes in a way that materially changes data handling, th
 
 ## Contact and support
 
-Project homepage: <https://whshang.github.io/herdr-mcp/>
+Project homepage: <https://dsshap.github.io/herdr-mcp/>
 
-Support and issue tracker: <https://github.com/whshang/herdr-mcp/issues>
+Support and issue tracker: <https://github.com/dsshap/herdr-mcp/issues>

@@ -70,14 +70,14 @@ async function loadRelays() {
       name: "deno",
       mod: denoMod,
       pathPrefix: undefined,
-      baseUrl: "https://relay.herdr-mcp.deno.net",
+      baseUrl: "https://relay-a.example",
       healthHandler: (req) => denoMod.handleRequest(req),
     },
     {
       name: "supabase",
       mod: supabaseMod,
       pathPrefix: "/herdr-relay",
-      baseUrl: "https://sppeaueojvcxifimozqx.supabase.co/herdr-relay",
+      baseUrl: "https://relay-b.example/herdr-relay",
       healthHandler: (req) => capturedServe(req),
     },
   ];

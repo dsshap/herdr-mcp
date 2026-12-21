@@ -68,7 +68,7 @@ pairing が消費された後、`worker connect` はローカルサービスを�
 Agent 支援のセットアップでは、新しいコンピュータにこの一文を貼り付けてください。
 
 ```text
-このコンピュータを私の既存の Herdr fleet に接続してください。手順は https://github.com/whshang/herdr-mcp/blob/main/docs/i18n/ja/existing-worker-connect.md に従ってください。pairing アドレスは <pairing-address> です。6 桁の検証コードは CLI が要求したときだけ私に尋ね、その後このデバイスが同じ Worker でオンラインになっていることを確認してください。
+このコンピュータを私の既存の Herdr fleet に接続してください。手順は https://github.com/dsshap/herdr-mcp/blob/main/docs/i18n/ja/existing-worker-connect.md に従ってください。pairing アドレスは <pairing-address> です。6 桁の検証コードは CLI が要求したときだけ私に尋ね、その後このデバイスが同じ Worker でオンラインになっていることを確認してください。
 ```
 
 ### 3. 新しいデバイスを検証する

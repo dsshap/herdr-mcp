@@ -152,6 +152,32 @@ pub fn is_core_observation_read_method(method: &str) -> bool {
     )
 }
 
+/// Canonical caller-facing method name for a verb declared by the local
+/// `herdr-core` peer. Peer hello declarations use raw socket verbs such as
+/// `terminal.list`, which are not valid `herdr_call` methods; callers reach
+/// the qualified `herdr_mcp.*` wrapper instead. Capability and discovery
+/// output must advertise these qualified names so callers do not attempt raw
+/// peer verbs that admission refuses.
+pub fn callable_method_for_core_peer(method: &str) -> Option<&'static str> {
+    match method.trim().to_ascii_lowercase().as_str() {
+        "server.status" => Some(CORE_STATUS_METHOD),
+        "terminal.list" => Some(CORE_TERMINALS_LIST_METHOD),
+        "terminal.get" => Some(CORE_TERMINALS_GET_METHOD),
+        "terminal.read" => Some(CORE_TERMINALS_READ_METHOD),
+        "terminal.send" => Some(CORE_TERMINALS_SEND_METHOD),
+        "terminal.run" => Some(TERMINAL_RUN_METHOD),
+        "terminal.wait" => Some(TERMINAL_WAIT_METHOD),
+        "terminal.keys" => Some(TERMINAL_KEYS_METHOD),
+        "terminal.kill" => Some(TERMINAL_KILL_METHOD),
+        "terminal.rm" => Some(TERMINAL_RM_METHOD),
+        "terminal.label" => Some(TERMINAL_LABEL_METHOD),
+        "terminal.put" => Some(TERMINAL_PUT_METHOD),
+        "machine.list" => Some(MACHINE_LIST_METHOD),
+        "machine.exec" => Some(MACHINE_EXEC_METHOD),
+        _ => None,
+    }
+}
+
 /// Any method inside the `herdr_mcp.terminal.*` namespace, including write
 /// verbs and unknown verbs. The loopback admission gate covers the whole
 /// namespace identically before any ledger lookup or backend interaction.

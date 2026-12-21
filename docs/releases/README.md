@@ -20,8 +20,8 @@ herdr-mcp status
 
 ### Product area
 
-- User-visible change. [PR #123](https://github.com/whshang/herdr-mcp/pull/123)
-- Change spanning several implementation slices. [PR #124](https://github.com/whshang/herdr-mcp/pull/124), [PR #125](https://github.com/whshang/herdr-mcp/pull/125)
+- User-visible change. PR #123
+- Change spanning several implementation slices. PR #124, PR #125
 
 ## Known issues
 

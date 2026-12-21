@@ -29,12 +29,8 @@ pub const MACOS_LINK_KEYCHAIN_SERVICE: &str = crate::device_auth::LEGACY_LINK_CR
 /// Legacy fallback Edge WSS URL for Rust Link when no instance-specific
 /// canonical public origin has been configured yet. New installations should
 /// persist `[edge].public_origin` during setup instead of relying on this.
-pub const MACOS_DEFAULT_EDGE_URL: &str = "wss://herdr-edge-prod.whshang.workers.dev/ws";
 /// Default workstation id for foreground `link run` without env overrides.
 pub const MACOS_DEFAULT_WORKSTATION_ID: &str = "dev-rust-link-candidate";
-/// Historical DEV Edge Worker host. The default Rust Link credential is the
-/// production item, so that credential must never be loaded for this host.
-const LEGACY_DEV_EDGE_HOST: &str = "herdr-edge-dev.whshang.workers.dev";
 
 const SERVER_PLIST_REL: &str = "Library/LaunchAgents/dev.herdr-mcp.server.plist";
 
@@ -134,15 +130,9 @@ fn should_defer_contract_probe_to_hello(
     relay_available && error.is_transport_unavailable()
 }
 
-fn validated_relay_route_available(config: &LinkDaemonConfig) -> Result<bool, String> {
-    let paths = RuntimePaths::discover()
-        .map_err(|error| format!("herdr-mcp link run: runtime paths: {error}"))?;
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|duration| duration.as_secs().min(i64::MAX as u64) as i64)
-        .unwrap_or(0);
-    let pool = super::relay_manifest::load_cached_pool(&paths, now);
-    validated_relay_route_available_for_pool(config, &pool)
+fn validated_relay_route_available(_config: &LinkDaemonConfig) -> Result<bool, String> {
+    // Lockdown build: no shared relays are available to bridge a direct outage.
+    Ok(false)
 }
 
 fn validated_relay_route_available_for_pool(
@@ -188,7 +178,7 @@ pub(crate) fn host_edge_config_present(config: &Config, env_map: &HashMap<String
 /// uses the host's in-memory `runtime_token`, keeps `runtime-control` inside
 /// `paths.config_dir`, loads named-instance device credentials strictly from
 /// `paths.config_dir` via A5f-2's isolated credential path, and never falls
-/// back to `MACOS_DEFAULT_EDGE_URL`, `MACOS_DEFAULT_WORKSTATION_ID`, the
+/// back to a built-in Edge URL, `MACOS_DEFAULT_WORKSTATION_ID`, the
 /// production server plist, or production credential items.
 pub(crate) fn load_link_config_for_host(
     paths: &RuntimePaths,
@@ -298,10 +288,16 @@ fn load_link_config_for_host_from_env(
     }
     let preloaded_auth = if optional_trimmed(&env_map, "HERDR_LINK_TOKEN").is_none() {
         let auth = if let Some(instance_name) = paths.instance.name() {
-            load_isolated_link_auth(&env_map, instance_name, Some(&paths.config_dir))
-                .map_err(|error| format!("host link config: {error}"))?
+            load_isolated_link_auth(
+                &env_map,
+                instance_name,
+                Some(&paths.config_dir),
+                Some(config),
+            )
+            .map_err(|error| format!("host link config: {error}"))?
         } else {
-            load_link_auth_from_keychain(&env_map).map_err(|error| error.to_string())?
+            load_link_auth_from_keychain(&env_map, Some(config))
+                .map_err(|error| error.to_string())?
         };
         Some(auth)
     } else {
@@ -567,7 +563,7 @@ fn enrich_macos_credentials_for_instance(
             let Some(edge_url) = configured.and_then(|config| config.edge_ws_url().ok().flatten())
             else {
                 return Err(DaemonConfigError::Message(format!(
-                    "refusing to run Link for named instance '{instance_name}' without a configured Edge origin; set edge.public_origin or HERDR_EDGE_URL instead of falling back to the production Edge ({MACOS_DEFAULT_EDGE_URL})"
+                    "refusing to run Link for named instance '{instance_name}' without a configured Edge origin; set edge.public_origin or HERDR_EDGE_URL instead of falling back to a built-in Edge"
                 )));
             };
             env_map.insert("HERDR_EDGE_URL".to_owned(), edge_url);
@@ -597,10 +593,28 @@ fn enrich_macos_credentials_for_instance(
                 default_endpoint_for_port(runtime_port),
             );
         }
-        if optional_trimmed(env_map, "HERDR_EDGE_URL").is_none() {
-            let edge_url = configured
-                .and_then(|config| config.edge_ws_url().ok().flatten())
-                .unwrap_or_else(|| MACOS_DEFAULT_EDGE_URL.to_owned());
+        let configured_edge_url = configured
+            .map(|config| config.edge_ws_url())
+            .transpose()
+            .map_err(|error| {
+                DaemonConfigError::Message(format!("invalid edge origin configuration: {error}"))
+            })?
+            .flatten();
+        if let Some(existing) = optional_trimmed(env_map, "HERDR_EDGE_URL") {
+            if let Some(expected) = configured_edge_url.as_deref()
+                && existing != expected
+            {
+                return Err(DaemonConfigError::Message(format!(
+                    "refusing to run Link with HERDR_EDGE_URL='{existing}' because it does not match the configured Edge origin ({expected})"
+                )));
+            }
+        } else {
+            let Some(edge_url) = configured_edge_url else {
+                return Err(DaemonConfigError::Message(
+                    "refusing to run Link without edge.public_origin configured; the built-in production fallback is disabled in this build"
+                        .to_owned(),
+                ));
+            };
             env_map.insert("HERDR_EDGE_URL".to_owned(), edge_url);
         }
         if optional_trimmed(env_map, "HERDR_WORKSTATION_ID").is_none() {
@@ -624,9 +638,9 @@ fn enrich_macos_credentials_for_instance(
 
     let preloaded_auth = if optional_trimmed(env_map, "HERDR_LINK_TOKEN").is_none() {
         let auth = if let Some(instance_name) = instance.name() {
-            load_isolated_link_auth(env_map, instance_name, config_dir)?
+            load_isolated_link_auth(env_map, instance_name, config_dir, configured)?
         } else {
-            load_link_auth_from_keychain(env_map)?
+            load_link_auth_from_keychain(env_map, configured)?
         };
         Some(auth)
     } else {
@@ -663,32 +677,31 @@ fn enrich_macos_credentials_for_instance(
 ///   `MACOS_LINK_KEYCHAIN_SERVICE` when device identity is missing).
 fn resolved_link_keychain_service(
     env_map: &HashMap<String, String>,
+    configured: Option<&Config>,
 ) -> Result<String, DaemonConfigError> {
     let candidate = optional_trimmed(env_map, "HERDR_LINK_KEYCHAIN_SERVICE");
-    let effective = candidate.as_deref().unwrap_or(MACOS_LINK_KEYCHAIN_SERVICE);
-    fence_legacy_dev_edge_prod_credential(env_map, effective)?;
     match candidate {
-        Some(service) => Ok(service),
+        Some(service) => {
+            fence_legacy_prod_link_credential(env_map, configured, &service)?;
+            Ok(service)
+        }
         None => Err(DaemonConfigError::Message(format!(
             "refusing to fall back to the legacy production link credential ({MACOS_LINK_KEYCHAIN_SERVICE}) when edge.device_id is missing; configure edge.device_id or set a device-specific HERDR_LINK_KEYCHAIN_SERVICE"
         ))),
     }
 }
 
-/// True only for the exact legacy DEV Edge host: parsed as a URL, host-only,
-/// lowercased, one trailing dot removed. A hostile superdomain, a lookalike
-/// suffix, or a host mentioned in a path/query never matches.
-fn edge_url_targets_legacy_dev_edge(edge_url: &str) -> bool {
-    url::Url::parse(edge_url.trim())
+fn edge_url_host(value: &str) -> Option<String> {
+    url::Url::parse(value.trim())
         .ok()
-        .and_then(|url| url.host_str().map(str::to_ascii_lowercase))
-        .is_some_and(|host| host.trim_end_matches('.') == LEGACY_DEV_EDGE_HOST)
+        .and_then(|url| url.host_str().map(|host| host.to_ascii_lowercase()))
 }
 
-/// Fail closed before any device-credential read when the run is aimed at the
-/// historical DEV Edge but would use the legacy production Link credential.
-fn fence_legacy_dev_edge_prod_credential(
+/// The legacy production Link keychain item must never be reused for an Edge
+/// host that differs from the configured production origin.
+fn fence_legacy_prod_link_credential(
     env_map: &HashMap<String, String>,
+    configured: Option<&Config>,
     service: &str,
 ) -> Result<(), DaemonConfigError> {
     if service != MACOS_LINK_KEYCHAIN_SERVICE {
@@ -697,11 +710,19 @@ fn fence_legacy_dev_edge_prod_credential(
     let Some(edge_url) = optional_trimmed(env_map, "HERDR_EDGE_URL") else {
         return Ok(());
     };
-    if !edge_url_targets_legacy_dev_edge(&edge_url) {
+    let Some(expected) = configured.and_then(|config| config.edge_ws_url().ok().flatten()) else {
+        return Ok(());
+    };
+    let (Some(actual_host), Some(expected_host)) =
+        (edge_url_host(&edge_url), edge_url_host(&expected))
+    else {
+        return Ok(());
+    };
+    if actual_host == expected_host {
         return Ok(());
     }
     Err(DaemonConfigError::Message(format!(
-        "refusing to load the legacy production link credential ({MACOS_LINK_KEYCHAIN_SERVICE}) for the DEV Edge host {LEGACY_DEV_EDGE_HOST}; use a device-specific HERDR_LINK_KEYCHAIN_SERVICE for DEV and never copy the production secret into HERDR_LINK_TOKEN"
+        "refusing to load the legacy production link credential ({MACOS_LINK_KEYCHAIN_SERVICE}) for non-production Edge host {actual_host}; use a device-specific HERDR_LINK_KEYCHAIN_SERVICE"
     )))
 }
 
@@ -886,8 +907,9 @@ fn load_isolated_link_auth(
     env_map: &HashMap<String, String>,
     instance_name: &str,
     config_dir: Option<&Path>,
+    configured: Option<&Config>,
 ) -> Result<crate::device_auth::DeviceAuthMaterial, DaemonConfigError> {
-    let service = resolved_link_keychain_service(env_map)?;
+    let service = resolved_link_keychain_service(env_map, configured)?;
     if service == MACOS_LINK_KEYCHAIN_SERVICE {
         return Err(DaemonConfigError::Message(format!(
             "refusing to load the legacy production link credential ({MACOS_LINK_KEYCHAIN_SERVICE}) for named instance '{instance_name}'"
@@ -924,8 +946,9 @@ fn load_isolated_link_auth(
 
 fn load_link_auth_from_keychain(
     env_map: &HashMap<String, String>,
+    configured: Option<&Config>,
 ) -> Result<crate::device_auth::DeviceAuthMaterial, DaemonConfigError> {
-    let service = resolved_link_keychain_service(env_map)?;
+    let service = resolved_link_keychain_service(env_map, configured)?;
     #[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
     {
         let env_key = if cfg!(target_os = "windows") {
@@ -1102,23 +1125,46 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn enrich_applies_macos_defaults_when_env_tokens_present() {
+    fn enrich_refuses_default_edge_fallback_in_lockdown_build() {
         let mut env_map = HashMap::from([
             ("HERDR_LINK_TOKEN".to_owned(), "link-secret".to_owned()),
             ("HERDR_MCP_TOKEN".to_owned(), "runtime-secret".to_owned()),
         ]);
-        enrich_macos_credentials_with_config(&mut env_map, None).expect("enrich");
+        let error = enrich_macos_credentials_with_config(&mut env_map, None)
+            .expect_err("built-in production Edge fallback is disabled");
+        let text = error.to_string();
+        assert!(text.contains("edge.public_origin configured"), "{text}");
+        assert!(!env_map.contains_key("HERDR_EDGE_URL"));
+    }
+
+    #[test]
+    fn enrich_uses_configured_edge_origin_and_rejects_mismatched_env() {
+        let mut env_map = HashMap::from([
+            ("HERDR_LINK_TOKEN".to_owned(), "link-secret".to_owned()),
+            ("HERDR_MCP_TOKEN".to_owned(), "runtime-secret".to_owned()),
+        ]);
+        let config = Config {
+            edge_public_origin: Some("https://my-worker.workers.dev".to_owned()),
+            edge_device_id: Some("dev_01ARZ3NDEKTSV4RRFFQ69G5FAV".to_owned()),
+            ..Config::default()
+        };
+        enrich_macos_credentials_with_config(&mut env_map, Some(&config)).expect("enrich");
         assert_eq!(
             env_map.get("HERDR_EDGE_URL").map(String::as_str),
-            Some(MACOS_DEFAULT_EDGE_URL)
+            Some("wss://my-worker.workers.dev/ws")
         );
-        assert_eq!(
-            env_map.get("HERDR_WORKSTATION_ID").map(String::as_str),
-            Some(MACOS_DEFAULT_WORKSTATION_ID)
-        );
-        let cfg = read_link_daemon_config(&env_map).expect("config");
-        assert_eq!(cfg.edge_url, MACOS_DEFAULT_EDGE_URL);
-        assert_eq!(cfg.workstation_id, MACOS_DEFAULT_WORKSTATION_ID);
+
+        let mut mismatch = HashMap::from([
+            ("HERDR_LINK_TOKEN".to_owned(), "link-secret".to_owned()),
+            ("HERDR_MCP_TOKEN".to_owned(), "runtime-secret".to_owned()),
+            (
+                "HERDR_EDGE_URL".to_owned(),
+                "wss://other.workers.dev/ws".to_owned(),
+            ),
+        ]);
+        let error = enrich_macos_credentials_with_config(&mut mismatch, Some(&config))
+            .expect_err("mismatched env origin must be rejected");
+        assert!(error.to_string().contains("does not match"));
     }
 
     #[test]
@@ -1155,7 +1201,6 @@ pub(crate) mod tests {
 
     #[test]
     fn contract_probe_is_deferred_only_for_transport_unavailability_with_relay() {
-        use crate::link::ladder::default_embedded_relays;
         use crate::link::relay_manifest::RelayPoolLoad;
 
         let transport = super::super::edge_contract::EdgeContractError::TransportUnavailable(
@@ -1168,7 +1213,14 @@ pub(crate) mod tests {
         assert!(!should_defer_contract_probe_to_hello(&mismatch, true));
 
         let embedded = RelayPoolLoad {
-            relays: default_embedded_relays(),
+            relays: vec![crate::link::ladder::RelayEndpoint {
+                id: "fixture".to_owned(),
+                url: "wss://relay.example.test/v1".to_owned(),
+                priority: 200,
+                weight: 1,
+                failure_domain: "test".to_owned(),
+                enabled: true,
+            }],
             source: "embedded",
             metadata: None,
             freshness: "missing",
@@ -1222,11 +1274,17 @@ pub(crate) mod tests {
 
     #[test]
     fn direct_outage_bridge_accepts_qualified_embedded_or_signed_remote_pool_only() {
-        use crate::link::ladder::default_embedded_relays;
         use crate::link::relay_manifest::RelayPoolLoad;
 
         let embedded = RelayPoolLoad {
-            relays: default_embedded_relays(),
+            relays: vec![crate::link::ladder::RelayEndpoint {
+                id: "fixture".to_owned(),
+                url: "wss://relay.example.test/v1".to_owned(),
+                priority: 200,
+                weight: 1,
+                failure_domain: "test".to_owned(),
+                enabled: true,
+            }],
             source: "embedded",
             metadata: None,
             freshness: "missing",
@@ -1249,7 +1307,7 @@ pub(crate) mod tests {
         assert!(!relay_pool_can_bridge_direct_outage(&unknown));
     }
 
-    const DEV_EDGE_WS: &str = "wss://herdr-edge-dev.whshang.workers.dev/ws";
+    const DEV_EDGE_WS: &str = "wss://herdr-edge-dev.example/ws";
 
     /// Env for the fence cases. `USER` cannot own a real credential item, so a
     /// regression that drops the fence fails on the store error instead of
@@ -1265,65 +1323,39 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn dev_edge_host_with_legacy_prod_credential_fails_before_keychain() {
-        // Implicit default (production) service, with no HERDR_LINK_TOKEN, so
-        // `enrich` would otherwise read the device store here.
-        let mut env_map = fence_env(DEV_EDGE_WS);
-        let error = enrich_macos_credentials_with_config(&mut env_map, None)
-            .expect_err("legacy dev Edge + production link credential must fail closed");
-        let text = error.to_string();
-        assert!(text.contains("refusing to load the legacy production link credential"));
-        assert!(text.contains(LEGACY_DEV_EDGE_HOST));
-        assert!(!text.contains("unable to load workstation link credential"));
-        assert_eq!(env_map.get("HERDR_LINK_TOKEN"), None);
-        assert_eq!(env_map.get("HERDR_MCP_TOKEN"), None);
+    fn legacy_prod_credential_refuses_non_production_edge_host() {
+        let config = Config {
+            edge_public_origin: Some("https://prod.example".to_owned()),
+            edge_device_id: Some("dev_01ARZ3NDEKTSV4RRFFQ69G5FAV".to_owned()),
+            ..Config::default()
+        };
+        let env_map = HashMap::from([
+            (
+                "HERDR_EDGE_URL".to_owned(),
+                "wss://other-edge.example/ws".to_owned(),
+            ),
+            (
+                "HERDR_LINK_KEYCHAIN_SERVICE".to_owned(),
+                MACOS_LINK_KEYCHAIN_SERVICE.to_owned(),
+            ),
+        ]);
+        let error =
+            fence_legacy_prod_link_credential(&env_map, Some(&config), MACOS_LINK_KEYCHAIN_SERVICE)
+                .expect_err("legacy production credential for another Edge host must fail closed");
+        assert!(error.to_string().contains("non-production Edge host"));
 
-        // The same production service set explicitly is the same rejection, and
-        // host matching stays exact: a trailing dot is that host, a hostile
-        // superdomain is not.
-        let explicit = fence_env(DEV_EDGE_WS);
-        assert!(
-            fence_legacy_dev_edge_prod_credential(&explicit, MACOS_LINK_KEYCHAIN_SERVICE).is_err()
-        );
-        assert!(edge_url_targets_legacy_dev_edge(
-            "wss://Herdr-Edge-Dev.whshang.workers.dev./ws"
-        ));
-        assert!(!edge_url_targets_legacy_dev_edge(
-            "wss://herdr-edge-dev.whshang.workers.dev.evil.example/ws"
-        ));
-    }
-
-    /// The exact shape of the live `dev.herdr-mcp.link-rust-candidate` job:
-    /// a DEV Edge URL with the production Link service pinned explicitly.
-    #[test]
-    fn dev_edge_host_with_explicit_prod_keychain_service_fails_before_keychain() {
-        let mut env_map = fence_env(DEV_EDGE_WS);
-        env_map.insert(
-            "HERDR_LINK_KEYCHAIN_SERVICE".to_owned(),
-            MACOS_LINK_KEYCHAIN_SERVICE.to_owned(),
-        );
-        let error = enrich_macos_credentials_with_config(&mut env_map, None)
-            .expect_err("explicit production service + DEV Edge must fail closed");
-        let text = error.to_string();
-        assert!(text.contains("refusing to load the legacy production link credential"));
-        assert!(text.contains(LEGACY_DEV_EDGE_HOST));
-        assert!(!text.contains("unable to load workstation link credential"));
-        assert_eq!(env_map.get("HERDR_LINK_TOKEN"), None);
-        assert_eq!(env_map.get("HERDR_MCP_TOKEN"), None);
-    }
-
-    #[test]
-    fn fence_allows_prod_host_and_dev_device_credentials() {
-        let prod = fence_env(MACOS_DEFAULT_EDGE_URL);
-        assert!(
-            fence_legacy_dev_edge_prod_credential(&prod, MACOS_LINK_KEYCHAIN_SERVICE).is_ok(),
-            "healthy production Link must stay allowed"
-        );
-        let dev_device = "herdr-edge-link-dev_01ARZ3NDEKTSV4RRFFQ69G5FAV";
-        assert!(
-            fence_legacy_dev_edge_prod_credential(&fence_env(DEV_EDGE_WS), dev_device).is_ok(),
-            "dev device-specific credential must stay allowed"
-        );
+        let matching = HashMap::from([
+            (
+                "HERDR_EDGE_URL".to_owned(),
+                "wss://prod.example/ws".to_owned(),
+            ),
+            (
+                "HERDR_LINK_KEYCHAIN_SERVICE".to_owned(),
+                MACOS_LINK_KEYCHAIN_SERVICE.to_owned(),
+            ),
+        ]);
+        fence_legacy_prod_link_credential(&matching, Some(&config), MACOS_LINK_KEYCHAIN_SERVICE)
+            .expect("legacy production credential for matching origin is allowed");
     }
 
     #[test]
@@ -1359,7 +1391,7 @@ pub(crate) mod tests {
         let named = InstanceId::parse("dev698").unwrap();
         let config = Config {
             runtime_port: named.default_port(),
-            edge_public_origin: Some("https://herdr-edge-dev.whshang.workers.dev".to_owned()),
+            edge_public_origin: Some("https://herdr-edge-dev.example".to_owned()),
             edge_device_id: None,
             ..Config::default()
         };
@@ -1386,7 +1418,7 @@ pub(crate) mod tests {
         let device_id = "dev_01ARZ3NDEKTSV4RRFFQ69G5FAV";
         let config = Config {
             runtime_port: named.default_port(),
-            edge_public_origin: Some("https://herdr-edge-dev.whshang.workers.dev".to_owned()),
+            edge_public_origin: Some("https://herdr-edge-dev.example".to_owned()),
             edge_device_id: Some(device_id.to_owned()),
             ..Config::default()
         };
@@ -1453,7 +1485,7 @@ pub(crate) mod tests {
         let device_id = "dev_01ARZ3NDEKTSV4RRFFQ69G5FAV";
         let config = Config {
             runtime_port: expected_port,
-            edge_public_origin: Some("https://herdr-edge-dev.whshang.workers.dev".to_owned()),
+            edge_public_origin: Some("https://herdr-edge-dev.example".to_owned()),
             edge_device_id: Some(device_id.to_owned()),
             ..Config::default()
         };

@@ -45,13 +45,13 @@ powershell -ExecutionPolicy Bypass -c "irm https://herdr.dev/install.ps1 | iex"
 
 ## 支持平台
 
-当前 stable runtime 以 <https://github.com/whshang/herdr-mcp/releases> 的 `Latest` stable Release 为准。首台设备 `worker bootstrap` 和已有 fleet 的 `worker connect` 已在 Apple Silicon macOS、原生 Debian x86_64 与 ARM64 上完成生产级验证。Herdr-MCP 1.0 也已经在原生 Windows 上启用首台设备 `worker bootstrap`，包含 canonical device enrollment、Windows Credential Manager 凭据持久化、受管 runtime 激活和 Link reconcile。Windows x86_64 与 Windows ARM64 仍按 1.0 Candidate 发布，而不是生产支持平台：Windows x86_64 已在实体机上实际跑过安装/恢复与真实 Connector 对话，但最终精确 1.0 candidate 还需要补一条“全新 Windows → first-device bootstrap”实体机记录，并完成 #394 的其余晋级证据；Windows ARM64 目前仍只有 hosted runner 资格验证。Windows 使用 Herdr named pipe、Windows Credential Manager、当前用户 Startup 文件夹快捷方式登录自启动和独立用户进程。显式 `herdr-mcp install` 在 Windows 上也不会安装或启动任何终端软件：本机没有 `herdr` 可执行文件时，新配置记为 `runtime.backend` = `none`，配置 `workspace_roots` 即可直接执行文件、Git 与命令；仅 `herdr_prompt`、`herdr_since`、`herdr_skill` 返回 `terminal_runtime_not_configured`，用户可随时按需接入其它终端渠道。Browser Native Messaging 与产品级 reinstall/uninstall 仍不属于 Windows 实体机支持声明。精确的“已测试/尚未测试”边界见[平台支持矩阵](platform-support-matrix.md)。
+当前 stable runtime 以 <https://github.com/dsshap/herdr-mcp/releases> 的 `Latest` stable Release 为准。首台设备 `worker bootstrap` 和已有 fleet 的 `worker connect` 已在 Apple Silicon macOS、原生 Debian x86_64 与 ARM64 上完成生产级验证。Herdr-MCP 1.0 也已经在原生 Windows 上启用首台设备 `worker bootstrap`，包含 canonical device enrollment、Windows Credential Manager 凭据持久化、受管 runtime 激活和 Link reconcile。Windows x86_64 与 Windows ARM64 仍按 1.0 Candidate 发布，而不是生产支持平台：Windows x86_64 已在实体机上实际跑过安装/恢复与真实 Connector 对话，但最终精确 1.0 candidate 还需要补一条“全新 Windows → first-device bootstrap”实体机记录，并完成 #394 的其余晋级证据；Windows ARM64 目前仍只有 hosted runner 资格验证。Windows 使用 Herdr named pipe、Windows Credential Manager、当前用户 Startup 文件夹快捷方式登录自启动和独立用户进程。显式 `herdr-mcp install` 在 Windows 上也不会安装或启动任何终端软件：本机没有 `herdr` 可执行文件时，新配置记为 `runtime.backend` = `none`，配置 `workspace_roots` 即可直接执行文件、Git 与命令；仅 `herdr_prompt`、`herdr_since`、`herdr_skill` 返回 `terminal_runtime_not_configured`，用户可随时按需接入其它终端渠道。Browser Native Messaging 与产品级 reinstall/uninstall 仍不属于 Windows 实体机支持声明。精确的“已测试/尚未测试”边界见[平台支持矩阵](platform-support-matrix.md)。
 
 旧版本安装按[Runtime 自升级](runtime-self-upgrade.md)原地升级。已有 Worker、设备关系和健康的 ChatGPT Connector 不需要为了升级当前 runtime 重新创建。
 
 ## 第一步：安装原生 herdr-mcp runtime
 
-从 <https://github.com/whshang/herdr-mcp/releases> 下载当前平台的最新 stable `herdr-mcp` binary，放到 `PATH`，然后执行：
+从 <https://github.com/dsshap/herdr-mcp/releases> 下载当前平台的最新 stable `herdr-mcp` binary，放到 `PATH`，然后执行：
 
 ```bash
 herdr-mcp install

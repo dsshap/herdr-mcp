@@ -4,7 +4,10 @@ import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 
 const TAG_RE = /^v\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/;
-const PR_RE = /https:\/\/github\.com\/whshang\/herdr-mcp\/pull\/\d+/;
+// The fork's historical release notes keep upstream provenance as plain
+// `PR #N` references (author URLs were removed); newer notes may link the fork
+// PR directly. Accept either form, but still require a concrete PR number.
+const PR_RE = /(?:\bPR #\d+\b|https:\/\/github\.com\/dsshap\/herdr-mcp\/pull\/\d+)/;
 
 function section(lines, headingPredicate) {
   const start = lines.findIndex((line) => /^##\s+/.test(line) && headingPredicate(line));

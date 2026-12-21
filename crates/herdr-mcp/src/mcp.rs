@@ -286,6 +286,96 @@ fn terminal_caller_is_relay_write_eligible(context: &RuntimeContext<'_>) -> bool
     context.caller_transport_is_relay && context.caller_tailnet_device_id.is_none()
 }
 
+/// Tools remote callers (relay, tailnet, browser, webchat, page-assist) may use
+/// in this locked-down build. Everything else is refused before dispatch.
+///
+/// `herdr_since` and `herdr_skill` are TUI-oriented and currently return
+/// `runtime_capability_unsupported` under the `herdr-core` backend. They stay
+/// allowlisted so a future TUI-capable backend can use them without widening
+/// the lockdown surface; they do not execute today.
+const LOCKDOWN_REMOTE_DIRECT_TOOLS: [&str; 7] = [
+    "herdr_inspect",
+    "herdr_since",
+    "herdr_skill",
+    "herdr_git",
+    "herdr_fs_read",
+    "herdr_fs_list",
+    "herdr_fs_grep",
+];
+
+fn lockdown_remote_call_allowed(name: &str, arguments: &Value) -> bool {
+    if LOCKDOWN_REMOTE_DIRECT_TOOLS.contains(&name) {
+        return true;
+    }
+    if name != "herdr_call" {
+        return false;
+    }
+    let Some(method) = arguments.get("method").and_then(Value::as_str) else {
+        return false;
+    };
+    let method = method.trim();
+    [
+        crate::progressive_skills::CORE_STATUS_METHOD,
+        crate::progressive_skills::CORE_TERMINALS_LIST_METHOD,
+        crate::progressive_skills::CORE_TERMINALS_GET_METHOD,
+        crate::progressive_skills::CORE_TERMINALS_READ_METHOD,
+        crate::progressive_skills::CORE_TERMINALS_SEND_METHOD,
+    ]
+    .iter()
+    .any(|allowed| method.eq_ignore_ascii_case(allowed))
+}
+
+fn remote_access_config(context: &RuntimeContext<'_>) -> crate::config::RemoteAccessConfig {
+    // Fail closed: without a pinned admitted config (for example direct unit
+    // contexts) the original lockdown regime applies. No ambient config read.
+    context
+        .admitted_config
+        .map(crate::runtime_adapter::AdmittedBackendConfig::remote_access)
+        .unwrap_or_default()
+}
+
+fn lockdown_remote_access_enforced(context: &RuntimeContext<'_>) -> bool {
+    remote_access_config(context).is_lockdown()
+}
+
+fn lockdown_remote_tool_refusal_for(
+    name: &str,
+    arguments: &Value,
+    remote_caller: bool,
+    profile: crate::config::RemoteAccessProfile,
+) -> Option<Value> {
+    if !remote_caller || profile != crate::config::RemoteAccessProfile::Lockdown {
+        return None;
+    }
+    if lockdown_remote_call_allowed(name, arguments) {
+        return None;
+    }
+    let method = (name == "herdr_call")
+        .then(|| arguments.get("method").and_then(Value::as_str))
+        .flatten();
+    Some(json!({
+        "ok": false,
+        "code": "lockdown_tool_denied",
+        "retryable": false,
+        "delivery_state": "not_delivered",
+        "fallback_allowed": false,
+        "tool": name,
+        "method": method,
+        "message": "this locked-down build allows remote callers only the configured read tools and core terminal read/send methods",
+    }))
+}
+
+fn lockdown_remote_tool_refusal(
+    name: &str,
+    arguments: &Value,
+    context: &RuntimeContext<'_>,
+) -> Option<Value> {
+    if !terminal_caller_is_remote_or_relay(context) {
+        return None;
+    }
+    lockdown_remote_tool_refusal_for(name, arguments, true, remote_access_config(context).profile)
+}
+
 /// Admission gate for `herdr_mcp.terminal.*` (#1121 A1 + #1122 / B6 + H1-6).
 ///
 /// Applied twice on purpose — once in `tool_call` *before* `public_tool_route`
@@ -1482,6 +1572,12 @@ fn tool_call(request: &Value, context: &RuntimeContext<'_>) -> Result<Value, Str
     } else {
         None
     };
+    // Lockdown build: remote callers are confined to the explicit allowlist
+    // before any backend admission, ledger lookup/replay, or terminal write
+    // admission can run.
+    if let Some(refusal) = lockdown_remote_tool_refusal(name, &arguments, context) {
+        return Ok(tool_result(refusal, true));
+    }
     // An inner `client_request_id` on a wrapped *write* method never reaches
     // a ledger: the write schemas do not declare it, so it would be silently
     // dropped — a "keyed" write executing with no dedupe. Fail closed; the
@@ -1644,6 +1740,8 @@ fn tool_call(request: &Value, context: &RuntimeContext<'_>) -> Result<Value, Str
                 &arguments,
                 normalized_params,
                 context.local_device_id,
+                terminal_caller_is_remote_or_relay(context)
+                    && lockdown_remote_access_enforced(context),
             )
         {
             return Ok(tool_result(refusal, true));
@@ -17848,6 +17946,76 @@ fn error(id: Value, code: i64, message: &str) -> Value {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn lockdown_remote_tool_allowlist_is_strict_and_case_insensitive_for_core_methods() {
+        assert!(super::lockdown_remote_call_allowed(
+            "herdr_inspect",
+            &json!({})
+        ));
+        assert!(super::lockdown_remote_call_allowed(
+            "herdr_fs_read",
+            &json!({})
+        ));
+        assert!(super::lockdown_remote_call_allowed("herdr_git", &json!({})));
+        assert!(super::lockdown_remote_call_allowed(
+            "herdr_call",
+            &json!({"method": "  Herdr_MCP.Core.Terminals.Send "})
+        ));
+        assert!(super::lockdown_remote_call_allowed(
+            "herdr_call",
+            &json!({"method": "herdr_mcp.core.status"})
+        ));
+        for denied in [
+            "herdr_exec",
+            "herdr_exec_start",
+            "herdr_fs_write",
+            "herdr_fs_edit",
+            "herdr_fs_patch",
+            "herdr_prompt",
+            "herdr_methods",
+            "herdr_call",
+        ] {
+            assert!(
+                !super::lockdown_remote_call_allowed(denied, &json!({})),
+                "{denied} must be denied"
+            );
+        }
+        for method in [
+            "herdr_mcp.machine.list",
+            "herdr_mcp.machine.exec",
+            "herdr_mcp.terminal.run",
+            "herdr_mcp.terminal.keys",
+            "herdr_mcp.agent.task.dispatch",
+            "browser.page.click",
+        ] {
+            assert!(
+                !super::lockdown_remote_call_allowed("herdr_call", &json!({"method": method})),
+                "{method} must be denied"
+            );
+        }
+    }
+
+    #[test]
+    fn lockdown_refusal_applies_only_to_remote_callers_under_lockdown_profile() {
+        use crate::config::RemoteAccessProfile::{Lockdown, Relaxed};
+
+        assert!(
+            super::lockdown_remote_tool_refusal_for("herdr_exec", &json!({}), true, Lockdown)
+                .is_some()
+        );
+        assert!(
+            super::lockdown_remote_tool_refusal_for("herdr_exec", &json!({}), true, Relaxed)
+                .is_none()
+        );
+        assert!(
+            super::lockdown_remote_tool_refusal_for("herdr_exec", &json!({}), false, Lockdown)
+                .is_none()
+        );
+        assert!(
+            super::lockdown_remote_tool_refusal_for("herdr_fs_read", &json!({}), true, Lockdown)
+                .is_none()
+        );
+    }
 
     #[test]
     fn source_turn_digest_never_equals_any_legacy_raw_text_digest() {
@@ -21253,7 +21421,7 @@ mod tests {
                 .bind_work_memory(WorkMemoryBindingInput {
                     continuity_id: "hc:alpha",
                     project_ref: "project:herdr-mcp",
-                    repo_id: "github.com/whshang/herdr-mcp",
+                    repo_id: "github.com/dsshap/herdr-mcp",
                     work_chain_id: "wc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
                     provider: "chatgpt",
                     account_ref: Some("account-a"),
@@ -21353,7 +21521,7 @@ mod tests {
         let repo_scoped = continuity_call(
             &store,
             "continuity.search",
-            &json!({"repo_id": "github.com/whshang/herdr-mcp"}),
+            &json!({"repo_id": "github.com/dsshap/herdr-mcp"}),
         );
         assert_eq!(repo_scoped["candidates"].as_array().unwrap().len(), 1);
         assert_eq!(repo_scoped["candidates"][0]["continuity_id"], "hc:alpha");
@@ -21367,7 +21535,7 @@ mod tests {
         );
         assert_eq!(
             repo_scoped["candidates"][0]["work_memory"]["repo_id"],
-            "github.com/whshang/herdr-mcp"
+            "github.com/dsshap/herdr-mcp"
         );
         assert_eq!(
             repo_scoped["candidates"][0]["work_memory"]["work_chain_id"],
@@ -21378,7 +21546,7 @@ mod tests {
             &store,
             "continuity.search",
             &json!({
-                "repo_id": "github.com/whshang/herdr-mcp",
+                "repo_id": "github.com/dsshap/herdr-mcp",
                 "query": "provider"
             }),
         );
@@ -21704,7 +21872,7 @@ mod tests {
                 .bind_work_memory(WorkMemoryBindingInput {
                     continuity_id: chain_a,
                     project_ref: "project:acc7",
-                    repo_id: "github.com/whshang/herdr-mcp",
+                    repo_id: "github.com/dsshap/herdr-mcp",
                     work_chain_id: "wc_11111111111111111111111111111111",
                     provider: "chatgpt",
                     account_ref: Some(&acct_a.resource_ref),
@@ -21746,6 +21914,7 @@ mod tests {
         let prompt = PromptRegistry::with_store_only(store.clone());
         let skill = SkillService::default();
         let config_path = temp_exec.join("config.json");
+        crate::test_env::write_relaxed_tui_config(&config_path);
         let backend = crate::runtime_adapter::RuntimeBackendSelection {
             backend: crate::runtime_adapter::RuntimeBackend::Tui,
             source: "test",
@@ -22002,7 +22171,7 @@ mod tests {
                 .bind_work_memory(WorkMemoryBindingInput {
                     continuity_id: &chain_a,
                     project_ref: "project:acc7",
-                    repo_id: "github.com/whshang/herdr-mcp",
+                    repo_id: "github.com/dsshap/herdr-mcp",
                     work_chain_id: "wc_11111111111111111111111111111111",
                     provider: "gemini",
                     account_ref: Some(&gem_acct.resource_ref),
@@ -22103,7 +22272,7 @@ mod tests {
             "work_memory.resume",
             json!({
                 "project_ref": "project:acc7",
-                "repo_id": "github.com/whshang/herdr-mcp",
+                "repo_id": "github.com/dsshap/herdr-mcp",
                 "work_chain_id": "wc_11111111111111111111111111111111"
             }),
         );
@@ -22695,6 +22864,7 @@ mod tests {
         let prompt = PromptRegistry::with_store_only(store.clone());
         let skill = SkillService::default();
         let config_path = temp_exec.join("config.json");
+        crate::test_env::write_relaxed_tui_config(&config_path);
         let backend = crate::runtime_adapter::RuntimeBackendSelection {
             backend: crate::runtime_adapter::RuntimeBackend::Tui,
             source: "test",
@@ -23155,6 +23325,7 @@ mod tests {
             source: "test",
             herdr_core_socket: None,
         };
+        crate::test_env::write_relaxed_tui_config(&temp_exec.join("config.json"));
         let admitted = crate::runtime_adapter::AdmittedBackendConfig::from_parts(
             temp_exec.join("config.json"),
             crate::instance::InstanceId::default_instance(),
@@ -23847,7 +24018,7 @@ mod tests {
                 &json!({
                     "continuity_id": "wm:mcp",
                     "project_ref": "project:herdr-mcp",
-                    "repo_id": "github.com/whshang/herdr-mcp",
+                    "repo_id": "github.com/dsshap/herdr-mcp",
                     "work_chain_id": "wc_cccccccccccccccccccccccccccccccc",
                     "provider": provider,
                     "account_ref": account_ref,
@@ -23891,7 +24062,7 @@ mod tests {
                 "space_ref": "project-space",
                 "session_ref": "same-session",
                 "portable_source": {
-                    "repo_id": "github.com/whshang/herdr-mcp",
+                    "repo_id": "github.com/dsshap/herdr-mcp",
                     "commit_sha": "0123456789abcdef0123456789abcdef01234567",
                     "repo_relative_path": "crates/herdr-mcp/src/mcp.rs",
                     "line_start": 1,
@@ -23976,7 +24147,7 @@ mod tests {
             "work_memory.resume",
             &json!({
                 "project_ref": "project:herdr-mcp",
-                "repo_id": "github.com/whshang/herdr-mcp",
+                "repo_id": "github.com/dsshap/herdr-mcp",
                 "work_chain_id": "wc_cccccccccccccccccccccccccccccccc",
                 "max_turns": 8
             }),
@@ -24005,7 +24176,7 @@ mod tests {
             "work_memory.resume",
             &json!({
                 "project_ref": "project:herdr-mcp",
-                "repo_id": "github.com/whshang/herdr-mcp",
+                "repo_id": "github.com/dsshap/herdr-mcp",
                 "work_chain_id": "wc_cccccccccccccccccccccccccccccccc",
                 "max_turns": 1
             }),
@@ -24027,7 +24198,7 @@ mod tests {
             "work_memory.search",
             &json!({
                 "project_ref": "project:herdr-mcp",
-                "repo_id": "github.com/whshang/herdr-mcp",
+                "repo_id": "github.com/dsshap/herdr-mcp",
                 "work_chain_id": "wc_cccccccccccccccccccccccccccccccc",
                 "query": "durable result"
             }),
@@ -24071,7 +24242,7 @@ mod tests {
             &json!({
                 "continuity_id": "wm:cursor",
                 "project_ref": "project:cursor",
-                "repo_id": "github.com/whshang/herdr-mcp",
+                "repo_id": "github.com/dsshap/herdr-mcp",
                 "work_chain_id": "wc_eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
                 "provider": "chatgpt",
                 "session_ref": "cursor-session",
@@ -24099,7 +24270,7 @@ mod tests {
             "work_memory.search",
             &json!({
                 "project_ref": "project:cursor",
-                "repo_id": "github.com/whshang/herdr-mcp",
+                "repo_id": "github.com/dsshap/herdr-mcp",
                 "work_chain_id": "wc_eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
                 "query": "stable-cursor-keyword",
                 "limit": 2
@@ -24148,7 +24319,7 @@ mod tests {
             "work_memory.search",
             &json!({
                 "project_ref": "project:cursor",
-                "repo_id": "github.com/whshang/herdr-mcp",
+                "repo_id": "github.com/dsshap/herdr-mcp",
                 "work_chain_id": "wc_eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
                 "query": "stable-cursor-keyword",
                 "limit": 1
@@ -26697,7 +26868,7 @@ mod tests {
             .bind_work_memory(WorkMemoryBindingInput {
                 continuity_id: "wm:browser-dispatch",
                 project_ref: "project:herdr-mcp",
-                repo_id: "github.com/whshang/herdr-mcp",
+                repo_id: "github.com/dsshap/herdr-mcp",
                 work_chain_id: "wc_dddddddddddddddddddddddddddddddd",
                 provider: "chatgpt",
                 account_ref: None,
@@ -26736,7 +26907,7 @@ mod tests {
             "work_memory.search",
             &json!({
                 "project_ref": "project:herdr-mcp",
-                "repo_id": "github.com/whshang/herdr-mcp",
+                "repo_id": "github.com/dsshap/herdr-mcp",
                 "work_chain_id": "wc_dddddddddddddddddddddddddddddddd",
                 "query": applied_dispatch_id,
                 "limit": 10
@@ -26770,7 +26941,7 @@ mod tests {
             "work_memory.search",
             &json!({
                 "project_ref": "project:herdr-mcp",
-                "repo_id": "github.com/whshang/herdr-mcp",
+                "repo_id": "github.com/dsshap/herdr-mcp",
                 "work_chain_id": "wc_dddddddddddddddddddddddddddddddd",
                 "query": applied_dispatch_id,
                 "limit": 10
@@ -28621,7 +28792,7 @@ mod tests {
                 .bind_work_memory(WorkMemoryBindingInput {
                     continuity_id: "wm:result-settle",
                     project_ref: "project:result-settle",
-                    repo_id: "github.com/whshang/herdr-mcp",
+                    repo_id: "github.com/dsshap/herdr-mcp",
                     work_chain_id: "wc_eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
                     provider: "chatgpt",
                     account_ref: None,
@@ -28807,7 +28978,7 @@ mod tests {
                 .bind_work_memory(WorkMemoryBindingInput {
                     continuity_id: &format!("wm:{seed}"),
                     project_ref: &format!("project:{seed}"),
-                    repo_id: "github.com/whshang/herdr-mcp",
+                    repo_id: "github.com/dsshap/herdr-mcp",
                     work_chain_id,
                     provider: "chatgpt",
                     account_ref: Some(&account_ref),
@@ -31071,7 +31242,7 @@ mod tests {
                 .bind_work_memory(WorkMemoryBindingInput {
                     continuity_id: "hc:gemini",
                     project_ref: "project:herdr-mcp",
-                    repo_id: "github.com/whshang/herdr-mcp",
+                    repo_id: "github.com/dsshap/herdr-mcp",
                     work_chain_id: "wc_cccccccccccccccccccccccccccccccc",
                     provider: "gemini",
                     account_ref: None,
@@ -35114,7 +35285,7 @@ mod tests {
             browser_mutation_gate: None,
             browser_mutation_admission: None,
             runtime_backend: &runtime_backend,
-            admitted_config: None,
+            admitted_config: Some(crate::test_env::pinned_tui_admission_default()),
             trusted_local_ipc: true,
             caller_transport_is_relay: false,
             wire_request_id: None,
@@ -35176,6 +35347,7 @@ mod tests {
 
         // 1. TUI backend selection with a registered tmux endpoint whose socket is absent.
         let mut tui_cfg = crate::config::Config::default();
+        tui_cfg.remote_access.profile = crate::config::RemoteAccessProfile::Relaxed;
         tui_cfg.terminals.tmux.insert(
             "work".to_owned(),
             absent_sock.to_string_lossy().into_owned(),
@@ -35250,7 +35422,12 @@ mod tests {
             serde_json::from_str(tui_resp["result"]["content"][0]["text"].as_str().unwrap())
                 .unwrap();
         assert_eq!(tui_body["ok"], json!(false), "{tui_body}");
-        assert_eq!(tui_body["code"], json!("socket_not_found"));
+        let expected_tmux_code = if crate::tmux_terminal::resolve_tmux_binary().is_ok() {
+            "socket_not_found"
+        } else {
+            "tmux_not_installed"
+        };
+        assert_eq!(tui_body["code"], json!(expected_tmux_code));
         assert_eq!(tui_body["runtime"], json!("tmux"));
         assert_eq!(tui_body["fallback_allowed"], json!(false));
         assert!(!absent_sock.exists());
@@ -35352,6 +35529,9 @@ mod tests {
             let mut core_cfg = crate::config::Config {
                 runtime_backend: crate::runtime_adapter::RuntimeBackend::HerdrCore,
                 runtime_herdr_core_socket: Some(core_sock.to_string_lossy().into_owned()),
+                remote_access: crate::config::RemoteAccessConfig {
+                    profile: crate::config::RemoteAccessProfile::Relaxed,
+                },
                 ..Default::default()
             };
             core_cfg.terminals.tmux.insert(
@@ -35450,6 +35630,9 @@ mod tests {
                     .to_string_lossy()
                     .into_owned(),
             ),
+            remote_access: crate::config::RemoteAccessConfig {
+                profile: crate::config::RemoteAccessProfile::Relaxed,
+            },
             ..Default::default()
         };
         std::fs::write(&config_path, ledger_cfg.render()).unwrap();
@@ -35577,7 +35760,9 @@ mod tests {
         let _ = std::fs::remove_dir_all(&temp_root);
         std::fs::create_dir_all(&temp_root).unwrap();
         let config_path = temp_root.join("config.json");
-        std::fs::write(&config_path, crate::config::Config::default().render()).unwrap();
+        let mut write_verbs_cfg = crate::config::Config::default();
+        write_verbs_cfg.remote_access.profile = crate::config::RemoteAccessProfile::Relaxed;
+        std::fs::write(&config_path, write_verbs_cfg.render()).unwrap();
 
         let client = HerdrClient::detached();
         let cache = EventCache::detached();
@@ -36019,6 +36204,9 @@ mod tests {
         let write_config = |allowed_core_objects: Vec<&str>| {
             let mut cfg = crate::config::Config {
                 runtime_herdr_core_socket: Some(core_sock.to_string_lossy().into_owned()),
+                remote_access: crate::config::RemoteAccessConfig {
+                    profile: crate::config::RemoteAccessProfile::Relaxed,
+                },
                 ..Default::default()
             };
             cfg.terminals.tmux.insert(
@@ -36673,7 +36861,8 @@ mod tests {
         std::fs::write(
             &config_path,
             serde_json::to_string_pretty(&json!({
-                "runtime": { "herdr_core_socket": core_sock }
+                "runtime": { "herdr_core_socket": core_sock },
+                "remote_access": { "profile": "relaxed" }
             }))
             .unwrap(),
         )
@@ -36887,6 +37076,9 @@ mod tests {
         let config = crate::config::Config {
             runtime_backend: crate::runtime_adapter::RuntimeBackend::HerdrCore,
             runtime_herdr_core_socket: Some(core_sock.to_string_lossy().into_owned()),
+            remote_access: crate::config::RemoteAccessConfig {
+                profile: crate::config::RemoteAccessProfile::Relaxed,
+            },
             ..Default::default()
         };
         std::fs::write(&config_path, config.render()).unwrap();
@@ -39325,7 +39517,7 @@ mod tests {
                 .bind_work_memory(WorkMemoryBindingInput {
                     continuity_id: "hc:claude",
                     project_ref: "project:herdr-mcp",
-                    repo_id: "github.com/whshang/herdr-mcp",
+                    repo_id: "github.com/dsshap/herdr-mcp",
                     work_chain_id: "wc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
                     provider: "claude",
                     account_ref: None,
@@ -40269,7 +40461,7 @@ mod client_request_shape_matrix_tests {
             browser_mutation_gate: None,
             browser_mutation_admission: None,
             runtime_backend: &runtime_backend,
-            admitted_config: None,
+            admitted_config: Some(crate::test_env::pinned_tui_admission_default()),
             trusted_local_ipc: false,
             caller_transport_is_relay: false,
             wire_request_id: None,
@@ -40649,7 +40841,7 @@ mod client_request_shape_matrix_tests {
                     browser_mutation_gate: None,
                     browser_mutation_admission: None,
                     runtime_backend: &backend,
-                    admitted_config: None,
+                    admitted_config: Some(crate::test_env::pinned_tui_admission_default()),
                     trusted_local_ipc: false,
                     caller_transport_is_relay: false,
                     wire_request_id: None,
@@ -42327,7 +42519,7 @@ mod durable_client_request_tests {
             browser_mutation_gate: None,
             browser_mutation_admission: None,
             runtime_backend: backend,
-            admitted_config: None,
+            admitted_config: Some(crate::test_env::pinned_tui_admission_default()),
             trusted_local_ipc: true,
             caller_transport_is_relay: false,
             wire_request_id: None,
@@ -42623,7 +42815,7 @@ mod durable_client_request_tests {
         let bind_params = json!({
             "continuity_id": "wm:durable-e2e",
             "project_ref": "project:herdr-mcp",
-            "repo_id": "github.com/whshang/herdr-mcp",
+            "repo_id": "github.com/dsshap/herdr-mcp",
             "work_chain_id": "wc_cccccccccccccccccccccccccccccccc",
             "provider": "chatgpt",
             "account_ref": "account-a",

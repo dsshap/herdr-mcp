@@ -4408,8 +4408,8 @@ Usage:\n\
 Work Memory access requires the exact partition tuple. Prefer the work_memory locator\n\
 returned by a safely selected Continuity candidate; never invent partition ids.\n\n\
 Examples:\n\
-  herdr-mcp memory resume project:herdr-mcp github.com/whshang/herdr-mcp wc_...\n\
-  herdr-mcp memory search project:herdr-mcp github.com/whshang/herdr-mcp wc_... \"archive retry\" --limit 5\n"
+  herdr-mcp memory resume project:herdr-mcp github.com/dsshap/herdr-mcp wc_...\n\
+  herdr-mcp memory search project:herdr-mcp github.com/dsshap/herdr-mcp wc_... \"archive retry\" --limit 5\n"
 }
 
 pub fn worker_help() -> &'static str {
@@ -5782,7 +5782,7 @@ mod tests {
                 "memory",
                 "search",
                 "project-a",
-                "github.com/whshang/herdr-mcp",
+                "github.com/dsshap/herdr-mcp",
                 "wc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
                 "archive retry",
                 "--limit",
@@ -5792,7 +5792,7 @@ mod tests {
             .command,
             Command::Memory(MemoryCommand::Search {
                 project_ref: "project-a".to_owned(),
-                repo_id: "github.com/whshang/herdr-mcp".to_owned(),
+                repo_id: "github.com/dsshap/herdr-mcp".to_owned(),
                 work_chain_id: "wc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa".to_owned(),
                 query: "archive retry".to_owned(),
                 limit: 5,
@@ -7087,13 +7087,13 @@ mod tests {
                 "connector",
                 "label",
                 "conn_webchat_test_1",
-                "ChatGPT-Whshang1@gmail.com"
+                "ChatGPT-user@example.com"
             ]))
             .unwrap()
             .command,
             Command::Worker(WorkerCommand::ConnectorLabel {
                 connector_id: "conn_webchat_test_1".to_owned(),
-                platform_account: Some("chatgpt-whshang1@gmail.com".to_owned()),
+                platform_account: Some("chatgpt-user@example.com".to_owned()),
             })
         );
         assert_eq!(

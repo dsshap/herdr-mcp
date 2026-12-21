@@ -19,7 +19,7 @@ import { checkLocale, formatReport } from "../scripts/i18n-doc-parity.mjs";
 
 const ROOT = new URL("../", import.meta.url).pathname;
 const OUT = join(ROOT, "site-dist");
-const ORIGIN = "https://whshang.github.io/herdr-mcp";
+const ORIGIN = "https://dsshap.github.io/herdr-mcp";
 
 function section(html, start, end) {
   const from = html.indexOf(start);

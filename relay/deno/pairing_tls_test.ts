@@ -724,7 +724,7 @@ Deno.test("E1a dual local TLS fake upstreams: Deno and Supabase relays enforce a
     if (!ambientLoopbackReachable) {
       const deadProxyRes = await handleDenoRequest(
         new Request(
-          "https://relay.herdr-mcp.deno.net/v1/pairing/allowed-edge.example/consume",
+          "https://relay-a.example/v1/pairing/allowed-edge.example/consume",
           {
             method: "POST",
             headers: { "content-type": "application/json" },
@@ -791,13 +791,13 @@ Deno.test("E1a dual local TLS fake upstreams: Deno and Supabase relays enforce a
         name: "deno",
         handler: handleDenoRequest,
         pathPrefix: undefined as string | undefined,
-        baseUrl: "https://relay.herdr-mcp.deno.net",
+        baseUrl: "https://relay-a.example",
       },
       {
         name: "supabase",
         handler: supabaseMod.handleRequest,
         pathPrefix: "/herdr-relay" as string | undefined,
-        baseUrl: "https://sppeaueojvcxifimozqx.supabase.co/herdr-relay",
+        baseUrl: "https://relay-b.example/herdr-relay",
       },
     ];
 
@@ -1409,13 +1409,13 @@ Deno.test("E1a pairing consume through HTTP CONNECT proxy: at-most-once POST and
       name: "deno",
       handler: handleDenoRequest,
       pathPrefix: undefined as string | undefined,
-      baseUrl: "https://relay.herdr-mcp.deno.net",
+      baseUrl: "https://relay-a.example",
     },
     {
       name: "supabase",
       handler: supabaseMod.handleRequest,
       pathPrefix: "/herdr-relay" as string | undefined,
-      baseUrl: "https://sppeaueojvcxifimozqx.supabase.co/herdr-relay",
+      baseUrl: "https://relay-b.example/herdr-relay",
     },
   ];
 

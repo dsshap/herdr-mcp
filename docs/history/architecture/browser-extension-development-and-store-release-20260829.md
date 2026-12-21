@@ -783,7 +783,7 @@ Chrome Web Store API 当前支持创建/更新/发布 item；发布账号要求�
 - 普通用户正式安装路径已经切为 Chrome Web Store，Store listing 上线前直接跳过扩展；
 - Store Extension ID 已冻结；唯一机器可读 SSOT 为 `contracts/browser-extension-store.json`，Store listing、128x128 icon、1280x800 screenshot 与 Privacy practices 已写入 draft；
 - `0.4.1` 的 Store-first Native Messaging identity 证据继续保留；`0.4.2` 已进一步实现 Store+Dev 共存、唯一 active owner、`dev enable/use/dev disable`、`0.1.76+` standby fencing，并在 updater 中补齐 legacy Dev wrapper migration。Chrome 146+ 的 Chrome for Testing 已使用独立 Native Messaging 目录，`0.4.2` 现将 `Google/ChromeForTesting/NativeMessagingHosts` 纳入 optional transactional target；CfT `152.0.7977.64` 真实 unpacked UAT 已验证 Dev service worker、Control Center 与 Native owner identity PASS。剩余 Store blocker 是待审 Unlisted `0.1.75` 真正可安装后执行 Store-ID + Native Messaging UAT；随后正常 Store update 到 `0.1.76+` 后再做 Store+Dev 同 profile 共存 UAT；
-- Store Privacy Policy 已由 GitHub Pages 发布并验证可读，`https://whshang.github.io/herdr-mcp/docs/en/privacy.html` 已写入 Store Privacy tab；
+- Store Privacy Policy 已由 GitHub Pages 发布并验证可读，`upstream herdr-mcp docs/docs/en/privacy.html` 已写入 Store Privacy tab；
 - Publisher contact email 已完成 Google verification；当前 Store candidate `0.1.75` 已按 Unlisted 提交审核，审核通过/真实 item 可安装前不得宣称 Store 安装 UAT 已完成；
 - 首次 Store submit 前必须审计 broad permissions；0.1.75 已移除常驻 `<all_urls>`，任意 endpoint 的 optional wildcard 由真实 Store in-depth review 验证；
 - 后续每次 Store 发布仍需重新核对实时 Chrome Web Store policy，不得把本 WIP 的时间点描述当成永久不变的商店规则。

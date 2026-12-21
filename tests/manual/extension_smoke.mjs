@@ -839,7 +839,7 @@ ok(
   vm.runInContext(baseCode, labeledAccountCtx);
   vm.runInContext(chatgptCode, labeledAccountCtx);
   ok(JSON.stringify(await vm.runInContext("window.__H2W_ADAPTER__.getAccountObservation()", labeledAccountCtx))
-      === JSON.stringify({ nativeIdentity: "chatgpt-user-123", email: "whshang1@gmail.com" }),
+      === JSON.stringify({ nativeIdentity: "chatgpt-user-123", email: "user1@example.com" }),
     "ChatGPT display email is metadata beside the unchanged native identity");
 
   const accountFallbackCtx = vm.createContext({
@@ -1163,7 +1163,7 @@ ok(optionsHtml.includes('id="experimentalZAiEnabled"')
     && optionsSource.includes('experimentalGeminiEnabled: $("experimentalGeminiEnabled").checked')
     && !optionsSource.includes("grokSiteAccess"),
   "Options keeps supported WebChat sites out of settings and exposes only experimental provider switches");
-ok(optionsSource.includes("github.com/whshang/herdr-mcp/blob/main/docs/i18n/en/agent-install.md")
+ok(optionsSource.includes("github.com/dsshap/herdr-mcp/blob/main/docs/i18n/en/agent-install.md")
     && optionsSource.includes("setConnectionFailure")
     && [enLocale, zhLocale, jaLocale].every((locale) => locale.open_github_setup_guide),
   "failed local connection tests link to a localized GitHub setup path");

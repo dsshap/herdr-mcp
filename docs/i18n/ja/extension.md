@@ -28,7 +28,7 @@ ChatGPT の composer 横の Queue はブラウザ操作のプリミティブで�
 
 現在の runtime は STORE / STANDALONE / DEV の Native Host ownership をサポートします。STANDALONE は固定の非 Store identity を使い、パス派生の DEV ビルドが standalone を装ってはいけません。古い runtime では利用できる channel が少ない場合があるため、ownership を切り替える前にインストール済み runtime を確認してください。
 
-既定では[公式の Herdr Chrome Web Store 拡張](https://chromewebstore.google.com/detail/kpcengcaammanfnbclapecdgahdmhanp)を使います。STORE 配布が適切でなく、インストール済み runtime が明示的に対応している場合にだけ STANDALONE を使ってください。DEV はソース開発専用です。
+既定では公式の Herdr Chrome Web Store 拡張を使います。STORE 配布が適切でなく、インストール済み runtime が明示的に対応している場合にだけ STANDALONE を使ってください。DEV はソース開発専用です。
 
 現在の runtime は、ソースツリーを clone せずに GitHub リポジトリから Load unpacked 用の STANDALONE コピーを生成できます。
 

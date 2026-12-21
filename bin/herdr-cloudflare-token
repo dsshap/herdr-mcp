@@ -4,13 +4,12 @@ import { dirname, join } from 'node:path';
 import { homedir } from 'node:os';
 
 const API = 'https://api.cloudflare.com/client/v4';
-const DEFAULT_ZONE = 'agentforme.cc.cd';
 const DEFAULT_OUTPUT = join(homedir(), '.config', 'herdr-mcp', 'cloudflare-cutover.env');
 const ROUTES_PERMISSION = 'Workers Routes Write';
 const SCRIPTS_PERMISSION = 'Workers Scripts Write';
 
 function parseArgs(argv) {
-  const out = { zone: DEFAULT_ZONE, output: DEFAULT_OUTPUT, name: '', rotate: false, dryRun: false, verifyOnly: false };
+  const out = { zone: '', output: DEFAULT_OUTPUT, name: '', rotate: false, dryRun: false, verifyOnly: false };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === '--zone') out.zone = argv[++i];
@@ -31,7 +30,7 @@ function usage() {
   return `Usage: herdr-cloudflare-token [options]\n\n` +
     `Creates a least-privilege Cloudflare Account API Token for Herdr Edge.\n\n` +
     `Options:\n` +
-    `  --zone <name>       Zone to authorize (default: ${DEFAULT_ZONE})\n` +
+    `  --zone <name>       Zone to authorize (required)\n` +
     `  --name <name>       Token name (default: herdr-mcp-<zone>)\n` +
     `  --output <path>     Local env file (default: ${DEFAULT_OUTPUT})\n` +
     `  --dry-run           Resolve IDs and validate bootstrap permissions; create nothing\n` +

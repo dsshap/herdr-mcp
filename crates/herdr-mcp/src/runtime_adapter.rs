@@ -881,8 +881,27 @@ impl HerdrCoreClient {
                     call_timeout,
                 )
                 .map_err(HcSessionFailure::business_transport)?;
-                let mut methods_vec: Vec<String> = hello.methods.iter().cloned().collect();
+                let mut declared_methods: Vec<String> = hello.methods.iter().cloned().collect();
+                declared_methods.sort();
+                let mut methods_vec: Vec<String> = declared_methods
+                    .iter()
+                    .filter_map(|method| {
+                        if let Some(qualified) =
+                            crate::progressive_skills::callable_method_for_core_peer(method)
+                        {
+                            return Some(qualified.to_owned());
+                        }
+                        // Keep raw peer verbs only when `herdr_call` raw
+                        // forwarding actually admits them; every other raw
+                        // peer verb remains visible under `declared_methods`
+                        // but must not be advertised as a callable method.
+                        hc_forwarding_refusal(method.trim())
+                            .is_none()
+                            .then(|| method.clone())
+                    })
+                    .collect();
                 methods_vec.sort();
+                methods_vec.dedup();
                 Ok(json!({
                     "ok": true,
                     "herdr_core": {
@@ -897,7 +916,7 @@ impl HerdrCoreClient {
                         "finished_terminals": status.get("finished").and_then(Value::as_u64).unwrap_or(0),
                         "terminal_counts_scope": "global, not visibility-filtered",
                         "capabilities": capabilities.as_json(),
-                        "capabilities_scope": "advertised herdr-core methods, not public tool availability",
+                        "capabilities_scope": "advertised herdr-core methods projected to fully-qualified callable herdr_mcp method names; not public tool availability",
                         "public_tools_policy_blocked": herdr_core_policy_blocked_tools(),
                         "public_tools_policy_scope": "policy blocks only; other tools may be unavailable and herdr_call is method-restricted",
                     },
@@ -1405,6 +1424,15 @@ impl AdmittedBackendConfig {
     pub(crate) fn read_only_config(&self) -> Result<crate::config::Config, String> {
         crate::config::Config::read_only_for_instance(&self.config_file, &self.instance)
             .map(|(config, _)| config)
+    }
+
+    /// Resolve the remote-caller permission regime from the pinned config.
+    /// A missing, unreadable, or unparsable config fails closed to the original
+    /// lockdown regime rather than widening access.
+    pub(crate) fn remote_access(&self) -> crate::config::RemoteAccessConfig {
+        self.read_only_config()
+            .map(|config| config.remote_access)
+            .unwrap_or_default()
     }
 }
 
@@ -2334,6 +2362,65 @@ pub fn herdr_core_local_method_refusal(method: &str) -> Option<(&'static str, &'
 // implementations so callers never have to branch on the backend, and every
 // refusal carries `retryable: false` plus an explicit delivery state.
 
+/// Derive human-readable display fields for a raw `herdr-core` terminal
+/// object. Core identifies terminals by opaque addresses (`t1`, `t16`), while
+/// the user-facing workspace/tab labels live in `labels.where` (for example
+/// `herdr-mcp / grok-write-test`). Project those labels as explicit
+/// `workspace_name`, `tab_name`, and `display_name` fields so callers can
+/// refer to a tab naturally while still using `address` for tool arguments.
+fn enrich_core_terminal_display(mut terminal: Value) -> Value {
+    let Some(object) = terminal.as_object_mut() else {
+        return terminal;
+    };
+    let where_label = object
+        .get("labels")
+        .and_then(Value::as_object)
+        .and_then(|labels| labels.get("where"))
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|value| !value.is_empty());
+    let (workspace_name, tab_name) = match where_label {
+        Some(label) => match label.split_once(" / ") {
+            Some((workspace, tab)) => (
+                Some(workspace.trim().to_owned()).filter(|value| !value.is_empty()),
+                Some(tab.trim().to_owned()).filter(|value| !value.is_empty()),
+            ),
+            None => (None, Some(label.to_owned())),
+        },
+        None => (None, None),
+    };
+    let name = object
+        .get("name")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_owned);
+    let title = object
+        .get("title")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_owned);
+    let address = object
+        .get("address")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_owned();
+    if let Some(workspace) = workspace_name {
+        object.insert("workspace_name".to_owned(), json!(workspace));
+    }
+    if let Some(tab) = tab_name.clone() {
+        object.insert("tab_name".to_owned(), json!(tab));
+    }
+    let display_name = tab_name
+        .or(name)
+        .or(title)
+        .filter(|value| !value.is_empty())
+        .unwrap_or(address);
+    object.insert("display_name".to_owned(), json!(display_name));
+    terminal
+}
+
 /// `herdr_methods` under `herdr-core`: the dynamically negotiated
 /// `hello.methods` plus the herdr-mcp local method registry, filtered by
 /// `query` (case-insensitive substring, matching the TUI inventory).
@@ -2354,24 +2441,7 @@ pub fn herdr_core_methods(client: &HerdrCoreClient, query: &str) -> Value {
     }
     let target_ref = target_client.advisory_target_ref(hello.core_id.as_deref());
     let needle = query.trim().to_ascii_lowercase();
-    let mut methods: Vec<Value> = hello
-        .methods
-        .iter()
-        .filter(|method| needle.is_empty() || method.to_ascii_lowercase().contains(&needle))
-        .map(|method| {
-            json!({
-                "method": method,
-                "source": "herdr_core_hello",
-                "route": "herdr_core",
-                // `forwardable` is the static allowlist verdict, never an
-                // authorization: the peer's declaration plus this flag is an
-                // observation projection (slice 3).
-                "forwardable": hc_forwarding_refusal(method.trim()).is_none(),
-                "declared_only": true,
-            })
-        })
-        .collect();
-    let mut local: Vec<Value> = crate::progressive_skills::local_method_schemas(query)
+    let mut local: Vec<Value> = crate::progressive_skills::local_method_schemas("")
         .into_iter()
         .map(|mut schema| {
             let blocked_capability = schema
@@ -2393,7 +2463,61 @@ pub fn herdr_core_methods(client: &HerdrCoreClient, query: &str) -> Value {
             schema
         })
         .collect();
+    let mut methods: Vec<Value> = Vec::new();
+    for method in &hello.methods {
+        if let Some(advertised) = crate::progressive_skills::callable_method_for_core_peer(method) {
+            // Merge the peer declaration into the qualified local schema row so
+            // callers see the callable `herdr_mcp.*` name exactly once.
+            if let Some(row) = local
+                .iter_mut()
+                .find(|row| row.get("method").and_then(Value::as_str) == Some(advertised))
+            {
+                if let Some(object) = row.as_object_mut() {
+                    object.insert("peer_method".to_owned(), json!(method));
+                    object.insert("peer_declared".to_owned(), json!(true));
+                    object.insert("callable".to_owned(), json!(true));
+                }
+                continue;
+            }
+            methods.push(json!({
+                "method": advertised,
+                "peer_method": method,
+                "source": "herdr_core_hello",
+                "route": "herdr_mcp",
+                "forwardable": true,
+                "declared_only": false,
+                "callable": true,
+            }));
+        } else {
+            methods.push(json!({
+                "method": method,
+                "source": "herdr_core_hello",
+                "route": "herdr_core",
+                // `forwardable` is the static allowlist verdict, never an
+                // authorization: the peer's declaration plus this flag is an
+                // observation projection (slice 3). Raw peer verbs without a
+                // qualified wrapper are not callable through `herdr_call`.
+                "forwardable": hc_forwarding_refusal(method.trim()).is_none(),
+                "declared_only": true,
+                "callable": false,
+            }));
+        }
+    }
     methods.append(&mut local);
+    let methods: Vec<Value> = methods
+        .into_iter()
+        .filter(|row| {
+            needle.is_empty()
+                || row
+                    .get("method")
+                    .and_then(Value::as_str)
+                    .is_some_and(|method| method.to_ascii_lowercase().contains(&needle))
+                || row
+                    .get("peer_method")
+                    .and_then(Value::as_str)
+                    .is_some_and(|method| method.to_ascii_lowercase().contains(&needle))
+        })
+        .collect();
     json!({
         "ok": true,
         "count": methods.len(),
@@ -2996,7 +3120,11 @@ fn herdr_core_explicit_call_with_deadline_inner(
                         .unwrap_or_default();
                     let total_count = all_terminals.len();
                     let truncated = total_count > limit;
-                    let returned: Vec<Value> = all_terminals.into_iter().take(limit).collect();
+                    let returned: Vec<Value> = all_terminals
+                        .into_iter()
+                        .take(limit)
+                        .map(enrich_core_terminal_display)
+                        .collect();
                     let returned_count = returned.len();
                     Ok(json!({
                         "ok": true,
@@ -3116,7 +3244,7 @@ fn herdr_core_explicit_call_with_deadline_inner(
                             "protocol_generation": hello.generation,
                             "target_ref": target_ref,
                         },
-                        "terminal": raw,
+                        "terminal": enrich_core_terminal_display(raw),
                     }))
                 },
             ) {
@@ -5336,6 +5464,37 @@ mod tests {
         set_config_age(path, age);
     }
 
+    #[test]
+    fn remote_access_profile_resolves_from_admitted_config_and_fails_closed() {
+        use crate::config::RemoteAccessProfile;
+
+        let (root, admitted) = admitted_cache_fixture("remote-access");
+        let config_file = root.join("config.json");
+
+        // Absent config defaults to lockdown.
+        assert_eq!(
+            admitted.remote_access().profile,
+            RemoteAccessProfile::Lockdown
+        );
+
+        std::fs::write(
+            &config_file,
+            br#"{"runtime":{"backend":"tui"},"remote_access":{"profile":"relaxed"}}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            admitted.remote_access().profile,
+            RemoteAccessProfile::Relaxed
+        );
+
+        // A corrupt config must fail closed to lockdown rather than widening access.
+        std::fs::write(&config_file, b"{not json").unwrap();
+        assert_eq!(
+            admitted.remote_access().profile,
+            RemoteAccessProfile::Lockdown
+        );
+    }
+
     fn set_config_age(path: &Path, age: Duration) {
         std::fs::File::options()
             .write(true)
@@ -6763,10 +6922,26 @@ mod tests {
                     .contains("not an authenticated")
             );
             let methods = result["methods"].as_array().unwrap();
-            for (name, expected) in [("server.status", true), ("file.read", false)] {
-                let entry = methods.iter().find(|item| item["method"] == name).unwrap();
-                assert_eq!(entry["forwardable"], expected, "{name}");
-            }
+            let status = methods
+                .iter()
+                .find(|item| item["method"] == "herdr_mcp.core.status")
+                .expect("server.status must be advertised by its qualified callable name");
+            assert_eq!(status["peer_method"], "server.status");
+            assert_eq!(status["peer_declared"], true);
+            assert_eq!(status["callable"], true);
+            let file_read = methods
+                .iter()
+                .find(|item| item["method"] == "file.read")
+                .unwrap();
+            assert_eq!(file_read["forwardable"], false);
+            assert_eq!(file_read["callable"], false);
+            assert!(
+                methods
+                    .iter()
+                    .all(|item| item["method"] != "server.status"
+                        && item["method"] != "terminal.list"),
+                "raw peer verbs must never be advertised as callable methods"
+            );
             server.finish();
         }
 
@@ -7540,7 +7715,7 @@ mod tests {
                         assert_eq!(req["params"]["labels"]["role"], json!("worker"));
                         json!({
                             "terminals": [
-                                {"address": "t1", "state": "live", "cwd": "/tmp"},
+                                {"address": "t1", "state": "live", "cwd": "/tmp", "labels": {"where": "herdr-mcp / setup"}},
                                 {"address": "t2", "state": "live", "cwd": "/tmp"},
                                 {"address": "t3", "state": "finished", "cwd": "/tmp"}
                             ],
@@ -7555,7 +7730,7 @@ mod tests {
                             "state": "live",
                             "cwd": "/repo",
                             "argv": ["zsh"],
-                            "labels": {},
+                            "labels": {"where": "herdr-mcp / grok-write-test"},
                             "created_ms": 1,
                             "screen": "exact",
                             "cols": 120,
@@ -7621,6 +7796,10 @@ mod tests {
         assert_eq!(list["returned_count"], json!(2));
         assert_eq!(list["total_count"], json!(3));
         assert_eq!(list["truncated"], json!(true));
+        assert_eq!(list["terminals"][0]["display_name"], json!("setup"));
+        assert_eq!(list["terminals"][0]["workspace_name"], json!("herdr-mcp"));
+        assert_eq!(list["terminals"][0]["tab_name"], json!("setup"));
+        assert_eq!(list["terminals"][1]["display_name"], json!("t2"));
 
         // 3. terminals.get
         let get = herdr_core_explicit_readonly_call(
@@ -7631,6 +7810,9 @@ mod tests {
         );
         assert_eq!(get["ok"], json!(true), "{get}");
         assert_eq!(get["terminal"]["address"], json!("t16"));
+        assert_eq!(get["terminal"]["display_name"], json!("grok-write-test"));
+        assert_eq!(get["terminal"]["tab_name"], json!("grok-write-test"));
+        assert_eq!(get["terminal"]["workspace_name"], json!("herdr-mcp"));
         assert_eq!(get["terminal_ownership"], json!("not_asserted"));
 
         // 4. terminals.read with tight max_bytes -> honest UTF-8 tail truncation & complete=false

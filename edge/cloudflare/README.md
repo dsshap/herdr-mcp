@@ -22,7 +22,7 @@ origin. See [`../../docs/i18n/en/cloudflare-edge-deployment.md`](../../docs/i18n
 | Phase 2 Rust Link | Implemented in `crates/herdr-mcp/src/link/**`; the workstation runtime connects outbound over authenticated WSS. |
 | Phase 3 Cloudflare Edge | Implemented: Worker/DO/Hibernation WSS, MCP transport, correlation, offline semantics, payload bounds and redacted logging. |
 | Phase 4 OAuth Edge | Implemented and migrated for the production issuer, including DCR, PKCE, refresh rotation and signing-key continuity. |
-| Phase 5 production cutover | Complete for the reference deployment: `herdr-mcp.agentforme.cc.cd` is a Worker Custom Domain; the legacy Tunnel is retired. Open-source installs may remain on `workers.dev`. |
+| Phase 5 production cutover | Complete for the locked-down deployment: `herdr-edge.dsshap.workers.dev` is the Worker origin; custom domains are optional. |
 | Phase 6 self-upgrade | Implemented and production-proven: exact-contract candidate validation, atomic A/B switching, drain/rollback, and heartbeat runtime-status convergence behind the stable Link/Edge boundary. |
 
 ## Layout

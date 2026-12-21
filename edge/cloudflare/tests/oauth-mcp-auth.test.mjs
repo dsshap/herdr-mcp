@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { authenticateMcpRequest, importRs256PublicKeyPem } from "../dist/oauth-mcp-auth.js";
 
-const ISSUER = "https://herdr-mcp.agentforme.cc.cd";
+const ISSUER = "https://herdr-mcp.example.com";
 const enc = new TextEncoder();
 
 function b64url(bytes) {

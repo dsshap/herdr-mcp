@@ -196,7 +196,7 @@ impl Scenario {
             "assets": [{
                 "target": current_target().unwrap(), "name": name,
                 "size": bytes.len(), "sha256": sha256_bytes(&bytes),
-                "url": format!("https://github.com/whshang/herdr-mcp/releases/download/{tag}/{name}"),
+                "url": format!("https://github.com/dsshap/herdr-mcp/releases/download/{tag}/{name}"),
             }],
         });
         if shape.contract_migration {
@@ -218,7 +218,7 @@ impl Scenario {
             });
         });
         let manifest_url = format!(
-            "https://github.com/whshang/herdr-mcp/releases/download/{tag}/runtime-manifest.json"
+            "https://github.com/dsshap/herdr-mcp/releases/download/{tag}/runtime-manifest.json"
         );
         let values = [
             ("HERDR_MCP_CONFIG_DIR", Some(root.as_os_str())),

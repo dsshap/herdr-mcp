@@ -284,11 +284,11 @@ test("user sees a Grok account label | Given a session userId and email | When t
   const expected = createHash("sha256").update(userId).digest("hex");
   h.setSessionPayload({
     status: "authenticated",
-    session: { userId, user: { email: "Whshang@gmail.com" } },
+    session: { userId, user: { email: "user@example.com" } },
   });
   assert.equal(JSON.stringify(await h.adapter.getAccountObservation()), JSON.stringify({
     nativeIdentity: `grok-account-sha256:${expected}`,
-    email: "whshang@gmail.com",
+    email: "user@example.com",
   }));
 });
 

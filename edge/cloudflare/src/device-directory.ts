@@ -831,6 +831,8 @@ export async function ensureLegacyDeviceRegistration(
 export interface PublicDeviceSummary {
   device_id: string;
   name: string;
+  /** Alias of `name`, matching the `device_name` provenance field on routed results. */
+  device_name: string;
   enrolled_at_ms: number;
   authorization: DeviceRecord["authorization"];
   scheduling: DeviceRecord["scheduling"];
@@ -1075,6 +1077,7 @@ export async function listPublicDevices(
     return {
       device_id: device.device_id,
       name: device.name,
+      device_name: device.name,
       enrolled_at_ms: device.enrolled_at_ms,
       authorization: device.authorization,
       scheduling: device.scheduling,

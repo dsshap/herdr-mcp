@@ -59,11 +59,11 @@ had Edge derive a wildcard grant from each Page Assist endpoint grant.
 
 ## References
 
-- PR #589: https://github.com/whshang/herdr-mcp/pull/589
-- PR #593: https://github.com/whshang/herdr-mcp/pull/593
-- PR #594: https://github.com/whshang/herdr-mcp/pull/594
-- PR #595: https://github.com/whshang/herdr-mcp/pull/595
-- PR #601: https://github.com/whshang/herdr-mcp/pull/601
+- PR #589: upstream herdr-mcp (repo)/pull/589
+- PR #593: upstream herdr-mcp (repo)/pull/593
+- PR #594: upstream herdr-mcp (repo)/pull/594
+- PR #595: upstream herdr-mcp (repo)/pull/595
+- PR #601: upstream herdr-mcp (repo)/pull/601
 - `docs/history/architecture/v1.0-alpha8-page-assist.md`
 - `assets/local-agent-skill/herdr-mcp/references/webchat-control.md`
 

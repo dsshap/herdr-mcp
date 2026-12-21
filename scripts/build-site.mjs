@@ -88,7 +88,7 @@ function rewriteDocLinks(html) {
     let clean = p1;
     while (clean.startsWith("../")) clean = clean.slice(3);
     if (p1.startsWith("../")) {
-      return `href="https://github.com/whshang/herdr-mcp/blob/main/${clean}${clean.endsWith(".md") ? "" : ".md"}${hash}"`;
+      return `href="https://github.com/dsshap/herdr-mcp/blob/main/${clean}${clean.endsWith(".md") ? "" : ".md"}${hash}"`;
     }
     return `href="./${clean}.html${hash}"`;
   });
@@ -162,7 +162,7 @@ function langSwitcher({ locale, localePrefix, slug = null, current = null }) {
 
 function versionBadgeMarkup(ui, version) {
   if (!version) return "";
-  return `<a class="version-badge" href="https://github.com/whshang/herdr-mcp/releases" aria-label="${esc(ui.versionBadgeAria)}: v${esc(version)}">${esc(ui.versionBadgeAria)} v${esc(version)}</a>`;
+  return `<a class="version-badge" href="https://github.com/dsshap/herdr-mcp/releases" aria-label="${esc(ui.versionBadgeAria)}: v${esc(version)}">${esc(ui.versionBadgeAria)} v${esc(version)}</a>`;
 }
 
 function searchTriggerMarkup(ui) {
@@ -175,7 +175,7 @@ function topbar({ pre, locale, drawer = false, slug = null, localePrefix, versio
   return `<header class="topbar${drawer ? " has-drawer" : ""}">
     ${drawer ? `<button class="nav-toggle" type="button" data-nav-toggle aria-label="${esc(ui.openNav)}" aria-controls="docs-sidebar" aria-expanded="false"><span aria-hidden="true">☰</span></button>` : ""}
     <div class="brand-cell"><a class="brand" href="${pre}" aria-label="${esc(ui.brandHomeAria)}">herdr-mcp</a>${badge}</div>
-    <nav class="topnav" aria-label="Primary"><a href="./" aria-current="location">${esc(ui.docsNav)}</a><a href="https://chromewebstore.google.com/detail/kpcengcaammanfnbclapecdgahdmhanp">Chrome Store</a><a href="https://github.com/whshang/herdr-mcp">GitHub</a></nav>
+    <nav class="topnav" aria-label="Primary"><a href="./" aria-current="location">${esc(ui.docsNav)}</a><a href="https://github.com/dsshap/herdr-mcp">GitHub</a></nav>
     <div class="topbar-actions">
       ${langSwitcher({ locale, localePrefix, slug, current: locale })}
       ${searchTriggerMarkup(ui)}
@@ -192,7 +192,7 @@ function sidebarNav(docsBySlug, activeSlug = "", ui, locale) {
   }).join("")}</ul></section>`).join("");
   return `<nav class="sidebar-nav" aria-label="${esc(ui.docsSidebarAria)}">
     ${groups}
-    <section class="nav-group nav-secondary"><h2>${esc(ui.historyNav)}</h2><ul><li><a href="https://github.com/whshang/herdr-mcp/tree/main/docs/history">${esc(ui.homeHistory)}</a></li></ul></section>
+    <section class="nav-group nav-secondary"><h2>${esc(ui.historyNav)}</h2><ul><li><a href="https://github.com/dsshap/herdr-mcp/tree/main/docs/history">${esc(ui.homeHistory)}</a></li></ul></section>
   </nav>`;
 }
 
@@ -281,7 +281,7 @@ function articleShell({ locale, doc, body, toc, docsBySlug, searchIndex, version
       <article class="doc-body" data-doc-slug="${esc(doc.slug)}">${bodyWithCopy}</article>
       ${doc.slug === READING_ORDER[0] ? agentIntroBlock(ui, pre) : ""}
       ${pageNav(docsBySlug, doc.slug, ui)}
-      <footer class="docs-footer"><a href="https://github.com/whshang/herdr-mcp/blob/main/docs/i18n/${esc(locale)}/${esc(doc.slug)}.md">${esc(ui.editSource)}</a></footer>
+      <footer class="docs-footer"><a href="https://github.com/dsshap/herdr-mcp/blob/main/docs/i18n/${esc(locale)}/${esc(doc.slug)}.md">${esc(ui.editSource)}</a></footer>
     </main>
     <aside class="toc" aria-label="${esc(ui.onThisPage)}"><div class="toc-inner"><h2>${esc(ui.onThisPage)}</h2>${tocMarkup(toc, ui)}</div></aside>
   </div>
@@ -403,11 +403,11 @@ function localeEntryShell({ locale, docsBySlug, searchIndex, version }) {
           <div class="docs-grid home-three">
             <article class="doc-card"><h2><a href="./troubleshooting.html">${esc(docsBySlug.get("troubleshooting").title)}</a></h2><p>${esc(docsBySlug.get("troubleshooting").description)}</p></article>
             <article class="doc-card"><h2><a href="./architecture.html">${esc(docsBySlug.get("architecture").title)}</a></h2><p>${esc(docsBySlug.get("architecture").description)}</p></article>
-            <article class="doc-card"><h2><a href="https://github.com/whshang/herdr-mcp/tree/main/docs/history">${esc(ui.homeHistory)}</a></h2><p>${esc(ui.historyNav)}</p></article>
+            <article class="doc-card"><h2><a href="https://github.com/dsshap/herdr-mcp/tree/main/docs/history">${esc(ui.homeHistory)}</a></h2><p>${esc(ui.historyNav)}</p></article>
           </div>
         </section>
       </div>
-      <footer class="docs-footer"><a href="https://github.com/whshang/herdr-mcp">GitHub</a><a href="./privacy.html">${esc(docsBySlug.get("privacy").title)}</a></footer>
+      <footer class="docs-footer"><a href="https://github.com/dsshap/herdr-mcp">GitHub</a><a href="./privacy.html">${esc(docsBySlug.get("privacy").title)}</a></footer>
     </main>
     <aside class="toc" aria-label="${esc(ui.onThisPage)}"><div class="toc-inner"><h2>${esc(ui.onThisPage)}</h2><ol><li class="toc-depth-2"><a href="#agent-install">${esc(ui.homeAgentPathTitle)}</a></li><li class="toc-depth-2"><a href="#catalog">${esc(ui.catalogTitle)}</a></li><li class="toc-depth-2"><a href="#paths">${esc(ui.homePathsTitle)}</a></li><li class="toc-depth-2"><a href="#handoffs">${esc(ui.homeHandoffsTitle)}</a></li><li class="toc-depth-2"><a href="#research">${esc(ui.homeResearchTitle)}</a></li></ol></div></aside>
   </div>

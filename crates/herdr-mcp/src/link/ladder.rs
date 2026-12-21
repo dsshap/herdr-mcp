@@ -247,25 +247,11 @@ fn order_relay_candidates(
 /// A fresh runtime therefore has a bounded fallback when no newer signed Relay
 /// Pool manifest is present in cache. A valid cached remote manifest replaces
 /// this baseline; it does not merge with it.
+/// Lockdown build: no author-operated shared relays are compiled in.
+/// The Link ladder therefore only contains routes derived from the configured
+/// Edge origin (and explicit local proxy configuration if present).
 pub fn default_embedded_relays() -> Vec<RelayEndpoint> {
-    vec![
-        RelayEndpoint {
-            id: "deno".to_owned(),
-            url: "wss://relay.herdr-mcp.deno.net/v1".to_owned(),
-            priority: 200,
-            weight: 100,
-            failure_domain: "deno-deploy".to_owned(),
-            enabled: true,
-        },
-        RelayEndpoint {
-            id: "supabase".to_owned(),
-            url: "wss://sppeaueojvcxifimozqx.supabase.co/functions/v1/herdr-relay/v1".to_owned(),
-            priority: 200,
-            weight: 1,
-            failure_domain: "supabase-ap-southeast-1".to_owned(),
-            enabled: true,
-        },
-    ]
+    Vec::new()
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
@@ -774,24 +760,12 @@ mod tests {
     use crate::link::proxy::ProxySource;
 
     #[test]
-    fn default_embedded_relays_match_the_qualified_mainland_pool() {
+    fn default_embedded_relays_are_empty_in_lockdown_build() {
         let pool = default_embedded_relays();
-        assert_eq!(pool.len(), 2);
-        assert_eq!(pool[0].id, "deno");
-        assert_eq!(pool[0].url, "wss://relay.herdr-mcp.deno.net/v1");
-        assert_eq!(pool[0].priority, 200);
-        assert_eq!(pool[0].weight, 100);
-        assert_eq!(pool[0].failure_domain, "deno-deploy");
-        assert!(pool[0].enabled);
-        assert_eq!(pool[1].id, "supabase");
-        assert_eq!(
-            pool[1].url,
-            "wss://sppeaueojvcxifimozqx.supabase.co/functions/v1/herdr-relay/v1"
+        assert!(
+            pool.is_empty(),
+            "lockdown build must not embed author relays"
         );
-        assert_eq!(pool[1].priority, 200);
-        assert_eq!(pool[1].weight, 1);
-        assert_eq!(pool[1].failure_domain, "supabase-ap-southeast-1");
-        assert!(pool[1].enabled);
     }
 
     fn relay_fixture(id: &str, weight: u32) -> RelayEndpoint {
@@ -963,8 +937,8 @@ mod tests {
             "my-worker.workers.dev"
         );
         assert_eq!(
-            validate_workers_dev_host("herdr-edge-prod.whshang.workers.dev").unwrap(),
-            "herdr-edge-prod.whshang.workers.dev"
+            validate_workers_dev_host("herdr-edge-prod.dsshap.workers.dev").unwrap(),
+            "herdr-edge-prod.dsshap.workers.dev"
         );
 
         // Fails closed on invalid upstreams

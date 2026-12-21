@@ -48,6 +48,7 @@ enum RollbackSupervisorStrategy {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[allow(dead_code)]
 enum HerdrReadinessPolicy {
     Required,
     BestEffort,
@@ -166,6 +167,7 @@ pub(crate) fn run_with_locale(
     }
 }
 
+#[allow(dead_code)]
 pub(crate) fn run_major_upgrade_install() -> Result<ExitCode, String> {
     run_install_command(
         false,

@@ -319,7 +319,7 @@ Agent は次の順で進めます。
 
 ### ブラウザ endpoint の生存判定と Runtime 切り替え
 
-[#632](https://github.com/whshang/herdr-mcp/issues/632) を参照。
+[#632](https://github.com/dsshap/herdr-mcp/issues/632) を参照。
 
 - **生存判定。** browser endpoint がオンラインと見なされるのは、**現在の Runtime generation** のレジストリに登録されている（この Runtime の起動以降に登録または再観測された）うえで、拡張機能が `/push/events` をポーリングしている場合だけです。ポーリングしているだけで未登録の endpoint や、前の generation の古い登録しかない endpoint はオフライン扱いになり、ブラウザ操作はタイムアウトを待たずに再試行可能な `not_delivered`（例: `browser_page_unavailable`）を即座に返します。その `reason` は `endpoint_offline` で、以前にポーリングしていれば `endpoint_last_seen_age_ms` も付きます。push の `hello` フレームは `endpoint_registered` を報告します。
 - **タイムアウト時の結果。** actuation のタイムアウト時点でコマンドがまだキューにあり、どの拡張機能にも取り出されていない場合、Runtime はそれをキューから取り除き（後から配送されることはありません）、`retry_safe: true` 付きの `not_delivered` を返します。その `reason` は `queued_untaken_at_timeout` で、元の意図を再試行して安全です。実際に拡張機能へ渡されたコマンドだけが `delivery_unknown` のままで、その場合は `reason` が `completion_timeout`、`retry_safe: false` です。再観測し、盲目的に再試行しないでください。読み取り専用呼び出し（`observe`、`screenshot`、`expect`）とページ `lifecycle` 呼び出しも同じ `browser_page_unavailable` コードの下で同じフィールドを返すため、タイムアウトした読み取りが再試行可能なオフライン endpoint と取り違えられることはありません。

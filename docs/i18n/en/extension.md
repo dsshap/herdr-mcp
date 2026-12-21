@@ -28,7 +28,7 @@ Extension identity is independent from the Runtime DEV/PROD plane:
 
 Current runtimes support STORE / STANDALONE / DEV Native Host ownership. STANDALONE uses a fixed non-Store identity; a path-derived DEV build must not masquerade as standalone. Older runtimes may expose fewer channels, so inspect the installed runtime before changing ownership.
 
-Default to the [official Herdr Chrome Web Store extension](https://chromewebstore.google.com/detail/kpcengcaammanfnbclapecdgahdmhanp). Use STANDALONE only when Store distribution is not appropriate and the installed runtime explicitly supports it. DEV is for source development only.
+Default to the official Herdr Chrome Web Store extension. Use STANDALONE only when Store distribution is not appropriate and the installed runtime explicitly supports it. DEV is for source development only.
 
 A current runtime can materialize a Load-unpacked STANDALONE copy directly from the GitHub repository without cloning the source tree:
 

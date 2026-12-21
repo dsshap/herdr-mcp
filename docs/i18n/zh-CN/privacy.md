@@ -80,6 +80,6 @@ Chrome Web Store 政策参考：<https://developer.chrome.com/docs/webstore/user
 
 ## 联系与支持
 
-项目主页：<https://whshang.github.io/herdr-mcp/>
+项目主页：<https://dsshap.github.io/herdr-mcp/>
 
-支持与问题反馈：<https://github.com/whshang/herdr-mcp/issues>
+支持与问题反馈：<https://github.com/dsshap/herdr-mcp/issues>

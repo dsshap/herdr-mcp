@@ -1295,11 +1295,7 @@ mod tests {
         assert!(production_verification_key("test-key").is_none());
         assert!(production_verification_key("unknown-key").is_none());
         let embedded = default_embedded_relays();
-        assert_eq!(embedded.len(), 2);
-        assert_eq!(embedded[0].id, "deno");
-        assert_eq!(embedded[0].weight, 100);
-        assert_eq!(embedded[1].id, "supabase");
-        assert_eq!(embedded[1].weight, 1);
+        assert!(embedded.is_empty());
     }
 
     #[test]
@@ -1350,7 +1346,7 @@ mod tests {
             ladder
                 .routes()
                 .iter()
-                .any(|route| route.kind == TransportRouteKind::SharedRelay)
+                .all(|route| route.kind != TransportRouteKind::SharedRelay)
         );
         let _ = fs::remove_dir_all(&paths.config_dir);
     }

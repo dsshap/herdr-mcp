@@ -477,7 +477,7 @@ test("public private-method vertical slice reaches durable authority, force-take
     expected_lease_generation: 1,
     idempotency_key: "vertical-lane",
     device_id: deviceId,
-    repo_id: "github.com/whshang/herdr-mcp",
+    repo_id: "github.com/dsshap/herdr-mcp",
     base_commit: "e9281b488e093f522020db2a2c6100d92b69499f",
     branch_ref: "feat/vertical-lane",
     status: "active",

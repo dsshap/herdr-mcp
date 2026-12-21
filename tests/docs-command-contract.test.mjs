@@ -37,7 +37,7 @@ function numericArrayConstant(rel, name) {
 test("user installs the native runtime | Given the top-level READMEs | When the primary install path is read | Then it hands over the published binary protocol instead of a Node build or service install", () => {
   for (const rel of READMES) {
     const doc = read(rel);
-    assert.match(doc, /raw\.githubusercontent\.com\/whshang\/herdr-mcp\/main\/docs\/i18n\//);
+    assert.match(doc, /raw\.githubusercontent\.com\/dsshap\/herdr-mcp\/main\/docs\/i18n\//);
     assert.match(doc, /GitHub Release/i);
     assert.doesNotMatch(doc, /^\s*npm (ci|install)\b/m, `${rel} primary install must not require npm`);
     assert.doesNotMatch(doc, /^\s*node dist\/server\.js\b/m, `${rel} primary install must not run node dist/server.js`);
@@ -46,7 +46,7 @@ test("user installs the native runtime | Given the top-level READMEs | When the 
   }
   for (const locale of LOCALES) {
     const doc = read(`docs/i18n/${locale}/install.md`);
-    assert.match(doc, /github\.com\/whshang\/herdr-mcp\/releases/i);
+    assert.match(doc, /github\.com\/dsshap\/herdr-mcp\/releases/i);
     assert.match(doc, /herdr-mcp doctor/);
     assert.match(doc, /herdr-mcp status/);
     assert.doesNotMatch(doc, /^\s*npm (ci|install)\b/m);

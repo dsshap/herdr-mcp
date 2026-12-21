@@ -625,6 +625,7 @@ fn run_file_read(
         &json!({}),
         &Value::Object(args.clone()),
         None,
+        false,
     ) {
         stamp_defaults(&mut refusal, rt);
         return Err(project_tool_response(
@@ -748,6 +749,7 @@ fn run_file_mutation(
             &json!({}),
             &admit_args,
             None,
+            false,
         ) {
             stamp_defaults(&mut refusal, rt);
             return Err(project_tool_response(
@@ -782,9 +784,13 @@ fn run_file_mutation(
         "path": path, "content": content, "overwrite": overwrite,
         "confirm_dirty": confirm_dirty,
     });
-    if let Err(mut refusal) =
-        machine_router::admit_machine_call(MACHINE_FILE_WRITE_METHOD, &json!({}), &admit_args, None)
-    {
+    if let Err(mut refusal) = machine_router::admit_machine_call(
+        MACHINE_FILE_WRITE_METHOD,
+        &json!({}),
+        &admit_args,
+        None,
+        false,
+    ) {
         stamp_defaults(&mut refusal, rt);
         return Err(project_tool_response(
             cmd,

@@ -42,7 +42,7 @@ use url::Url;
 use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
 
 const DEFAULT_RELEASES_API_URL: &str =
-    "https://api.github.com/repos/whshang/herdr-mcp/releases?per_page=20";
+    "https://api.github.com/repos/dsshap/herdr-mcp/releases?per_page=20";
 const RUNTIME_MANIFEST_NAME: &str = "runtime-manifest.json";
 const LEGACY_MANIFEST_NAME: &str = "release-manifest.json";
 const RELEASES_MAX_BYTES: usize = 1024 * 1024;
@@ -1420,7 +1420,7 @@ mod tests {
                 "name": name,
                 "size": 1234,
                 "sha256": "a".repeat(64),
-                "url": format!("https://github.com/whshang/herdr-mcp/releases/download/v{version}/herdr-mcp-{version}-{target}")
+                "url": format!("https://github.com/dsshap/herdr-mcp/releases/download/v{version}/herdr-mcp-{version}-{target}")
             }]
         })
     }
@@ -2115,11 +2115,11 @@ mod tests {
         );
         assert_eq!(
             ladder.steps[0].command,
-            "herdr-mcp update apply --manifest https://github.com/whshang/herdr-mcp/releases/download/v1.1.1/runtime-manifest.json"
+            "herdr-mcp update apply --manifest https://github.com/dsshap/herdr-mcp/releases/download/v1.1.1/runtime-manifest.json"
         );
         assert_eq!(
             ladder.steps[1].command,
-            "herdr-mcp update apply --manifest https://github.com/whshang/herdr-mcp/releases/download/v1.4.0/runtime-manifest.json"
+            "herdr-mcp update apply --manifest https://github.com/dsshap/herdr-mcp/releases/download/v1.4.0/runtime-manifest.json"
         );
         assert_eq!(
             ladder.next_command(),

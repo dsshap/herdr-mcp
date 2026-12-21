@@ -32,6 +32,7 @@ test("device directory joins durable identity with read-only WorkstationDO state
   const devices = await listPublicDevices(registry, (id) => ({ fetch: async () => response(statuses.get(id)) }));
   assert.equal(devices.length, 2);
   assert.equal(devices[0].device_id, DEV_A);
+  assert.equal(devices[0].device_name, "macbook");
   assert.equal(devices[0].connection, "online");
   assert.equal(devices[0].health, "healthy");
   assert.equal(devices[0].runtime_generation, "rust-a");

@@ -5899,7 +5899,8 @@ mod tests {
 
     fn isolated_root(tag: &str) -> PathBuf {
         let id = NEXT_TX_TEST.fetch_add(1, Ordering::Relaxed);
-        std::env::temp_dir().join(format!("herdr-tcc3-{tag}-{}-{id}", std::process::id()))
+        let temp = fs::canonicalize(std::env::temp_dir()).unwrap_or_else(|_| std::env::temp_dir());
+        temp.join(format!("herdr-tcc3-{tag}-{}-{id}", std::process::id()))
     }
 
     fn fake_identity(hex_byte: &str) -> SignedIdentity {

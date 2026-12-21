@@ -319,7 +319,7 @@ Agent 应按这个顺序做：
 
 ### 浏览器 endpoint 在线判定与 Runtime 切换
 
-参见 [#632](https://github.com/whshang/herdr-mcp/issues/632)。
+参见 [#632](https://github.com/dsshap/herdr-mcp/issues/632)。
 
 - **在线规则。** 只有在**当前 Runtime generation** 的注册表中已注册（本次 Runtime 启动后注册或重新观察过），并且扩展正在轮询 `/push/events` 的 browser endpoint 才算在线。只轮询但未注册、或只有上一个 generation 遗留的陈旧注册的 endpoint 一律视为离线：浏览器变更会立刻返回可重试的 `not_delivered`（例如 `browser_page_unavailable`），而不是等到超时，其 `reason` 为 `endpoint_offline`，若该 endpoint 之前轮询过还会带上 `endpoint_last_seen_age_ms`。push 的 `hello` 帧会报告 `endpoint_registered`。
 - **超时结果。** actuation 超时时，如果命令仍在队列中、从未被任何扩展取走，Runtime 会把它移出队列（之后不可能再被投递），并返回带 `retry_safe: true` 的 `not_delivered`，其 `reason` 为 `queued_untaken_at_timeout`，可以安全地重试原意图。只有已经交给扩展的命令才保留 `delivery_unknown`，此时 `reason` 为 `completion_timeout`、`retry_safe: false`：先重新观察，不要盲目重试。只读调用（`observe`、`screenshot`、`expect`）与页面 `lifecycle` 调用在同一个 `browser_page_unavailable` 错误码下返回同样的字段，因此超时的只读请求不会被误判为可重试的离线端点。

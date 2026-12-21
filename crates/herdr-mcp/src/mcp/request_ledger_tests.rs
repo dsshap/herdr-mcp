@@ -35,7 +35,7 @@ fn ledger_context<'a>(
         browser_mutation_gate: None,
         browser_mutation_admission: None,
         runtime_backend: backend,
-        admitted_config: None,
+        admitted_config: Some(crate::test_env::pinned_tui_admission_default()),
         trusted_local_ipc: true,
         caller_transport_is_relay: false,
         wire_request_id: None,

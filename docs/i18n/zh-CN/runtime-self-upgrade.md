@@ -222,7 +222,7 @@ v1.0.4 一旦发布，已发布的 v1.0.0–v1.0.3 可以正常更新到它。�
 两侧都是 state schema 15，所以不需要数据库恢复，但更新之后写入的持久状态不会被回退。在依赖它之前，先检查真实 service/state。
 
 - `browser_dispatches.message_canonical_digest` 是一个可空的前向新增列，不是编号迁移。schema 15 的 epoch 4 binary 会打开同一个数据库并忽略该列；更早写入的行保持 `NULL` 并只走 raw 比对，属 fail-closed，而不是伪造 canonical 匹配。
-- [PR #605](https://github.com/whshang/herdr-mcp/pull/605) 合并后，包含该修复的发布版本将在 1.1 重新注册时保留显式的 webchat-control 拒绝，因此回滚到 epoch 4 将不会放宽权限。
+- [PR #605](https://github.com/dsshap/herdr-mcp/pull/605) 合并后，包含该修复的发布版本将在 1.1 重新注册时保留显式的 webchat-control 拒绝，因此回滚到 epoch 4 将不会放宽权限。
 
 ## 激活发生时会怎样
 

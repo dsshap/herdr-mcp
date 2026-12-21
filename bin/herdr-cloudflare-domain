@@ -21,16 +21,16 @@ function intEnv(raw, fallback, min, max) {
 }
 
 export function config(env = process.env) {
-  const zone = env.HERDR_CUTOVER_ZONE || "agentforme.cc.cd";
+  const zone = env.HERDR_CUTOVER_ZONE || "";
   return {
     apiBase: (env.CF_API_BASE || "https://api.cloudflare.com/client/v4").replace(/\/$/, ""),
     token: env.CLOUDFLARE_API_TOKEN || env.CF_API_TOKEN || "",
     accountId: env.CLOUDFLARE_ACCOUNT_ID || "",
     zoneId: env.HERDR_CUTOVER_ZONE_ID || "",
     zoneName: zone,
-    hostname: env.HERDR_CUSTOM_DOMAIN || `herdr-mcp.${zone}`,
-    worker: env.HERDR_CUTOVER_WORKER || "herdr-edge-prod",
-    prodEdgeBase: (env.HERDR_CUTOVER_PROD_EDGE || "https://herdr-edge-prod.whshang.workers.dev").replace(/\/$/, ""),
+    hostname: env.HERDR_CUSTOM_DOMAIN || (zone ? `herdr-mcp.${zone}` : ""),
+    worker: env.HERDR_CUTOVER_WORKER || "herdr-edge",
+    prodEdgeBase: (env.HERDR_CUTOVER_PROD_EDGE || "").replace(/\/$/, ""),
     workstationId: env.HERDR_CUTOVER_WORKSTATION || "prod-real-runtime",
     probeBearer: env.HERDR_CUTOVER_PROBE_BEARER || "",
     probeKeychainService: env.HERDR_CUTOVER_PROBE_KEYCHAIN_SERVICE || "herdr-edge-prod-mcp-bearer",
@@ -176,7 +176,7 @@ export async function edgeProbe(c, base = c.prodEdgeBase) {
 }
 
 export async function preflight(c) {
-  if (!c.accountId || !c.zoneId || !c.hostname || !c.worker) return { ok: false, code: "missing_identity_config" };
+  if (!c.accountId || !c.zoneId || !c.hostname || !c.worker || !c.prodEdgeBase) return { ok: false, code: "missing_identity_config" };
   const prod = await edgeProbe(c, c.prodEdgeBase);
   if (!prod.ok) return { ok: false, code: "prod_edge_not_ready", prod };
   const domains = await workerDomains(c);

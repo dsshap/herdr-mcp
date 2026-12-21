@@ -1128,14 +1128,30 @@ async function verifyClientSecretAuth(
   creds: Extract<ExtractedClientCredentials, { ok: true }>,
 ): Promise<{ ok: true } | { ok: false; description: string; failureReason: OAuthFailureReason }> {
   if (client.token_endpoint_auth_method === "none") {
-    if (creds.method !== "none") {
-      return {
-        ok: false,
-        description: "public client registered with auth_method 'none' must not present a client_secret",
-        failureReason: "client_auth_method_mismatch",
-      };
+    if (creds.method === "none") {
+      return { ok: true };
     }
-    return { ok: true };
+    // Public DCR clients may still send the client_secret returned by
+    // /oauth/register (or an HTTP Basic header with an empty password), even
+    // though their registered token_endpoint_auth_method is "none". Accept
+    // that presentation when it proves knowledge of the issued secret (or no
+    // secret), while PKCE remains mandatory for token exchange.
+    if (creds.method === "basic" || creds.method === "post") {
+      if (creds.secret === "") {
+        return { ok: true };
+      }
+      if (client.client_secret_hash) {
+        const hash = await sha256Hex(creds.secret);
+        if (timingSafeStringEqual(client.client_secret_hash, hash)) {
+          return { ok: true };
+        }
+      }
+    }
+    return {
+      ok: false,
+      description: "public client registered with auth_method 'none' presented an invalid client_secret",
+      failureReason: "client_auth_method_mismatch",
+    };
   }
   if (client.token_endpoint_auth_method === "client_secret_basic") {
     if (creds.method !== "basic") {

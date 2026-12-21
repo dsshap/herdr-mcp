@@ -199,7 +199,7 @@ The second step still depends on the planned `contract_migration` admission rule
 Both sides use state schema 15, so no database restore is needed, and durable state written after the update is not rewound. Inspect the real service/state before relying on it.
 
 - `browser_dispatches.message_canonical_digest` is a nullable additive column, not a numbered migration. A schema-15 epoch-4 binary opens the same database and ignores the column; rows written before it stay `NULL` and reconcile raw-only, which is fail-closed rather than a fabricated canonical match.
-- Once [PR #605](https://github.com/whshang/herdr-mcp/pull/605) lands, releases containing that fix will preserve an explicit webchat-control deny during 1.1 re-registration, so rollback to epoch 4 will not widen permissions.
+- Once [PR #605](https://github.com/dsshap/herdr-mcp/pull/605) lands, releases containing that fix will preserve an explicit webchat-control deny during 1.1 re-registration, so rollback to epoch 4 will not widen permissions.
 
 ## Switching traffic
 

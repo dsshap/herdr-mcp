@@ -21,7 +21,7 @@ test("user follows the supported agent install path | Given every locale's insta
     assert.match(doc, /GitHub Releases?/);
     assert.match(doc, /CLOUDFLARE_API_TOKEN/);
     assert.doesNotMatch(doc, /npx wrangler|wrangler deploy --config|wrangler secret put/);
-    assert.doesNotMatch(doc, /git clone https:\/\/github\.com\/whshang\/herdr-mcp/);
+    assert.doesNotMatch(doc, /git clone https:\/\/github\.com\/dsshap\/herdr-mcp/);
     assert.doesNotMatch(doc, /scripts\/cloudflare-worker-name\.mjs/);
     assert.doesNotMatch(doc, /src\/\*\.ts|npm run build &&/);
 
@@ -33,7 +33,7 @@ test("user follows the supported agent install path | Given every locale's insta
   }
   for (const rel of READMES) {
     const doc = read(rel);
-    assert.match(doc, /raw\.githubusercontent\.com\/whshang\/herdr-mcp\/main\/docs\/i18n\//);
+    assert.match(doc, /raw\.githubusercontent\.com\/dsshap\/herdr-mcp\/main\/docs\/i18n\//);
     assert.doesNotMatch(doc, /scripts\/cloudflare-worker-name\.mjs/);
   }
 });

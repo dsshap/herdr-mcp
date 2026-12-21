@@ -7,7 +7,7 @@
 // presentation data and live in UI below.
 
 export const SITE_ORIGIN_ENV = "HERDR_SITE_ORIGIN";
-export const DEFAULT_ORIGIN = "https://whshang.github.io/herdr-mcp";
+export const DEFAULT_ORIGIN = "https://dsshap.github.io/herdr-mcp";
 
 // English is the canonical/default locale. The neutral /docs/ router still
 // honors an unpinned zh or ja browser preference before landing on a locale
@@ -144,7 +144,7 @@ export const UI = {
     agentIntroTitle: "最快方式：复制一句话交给本地 Coding Agent",
     agentIntroLead: "本地 Agent 会先读取完整安装协议，自动完成 Release 下载与 Edge 部署，只在必须本人授权处暂停；Herdr App（herdr-core）、Herdr TUI、Rex、tmux 等终端渠道完全可选，装不装由你自己决定。",
     agentPrompt:
-      "请帮我安装并配置 herdr-mcp（是否另外安装终端运行时由我自己决定），请先完整阅读并严格按照这个指引执行：https://raw.githubusercontent.com/whshang/herdr-mcp/main/docs/i18n/zh-CN/agent-install.md 。herdr-mcp 本机 runtime 使用 GitHub Releases，不用 git clone。只在 Cloudflare 登录/创建 API Token，以及 ChatGPT 添加 herdr Connector/应用这两类需要我本人操作的步骤暂停并指导我，其余步骤请自动完成并验证。",
+      "请帮我安装并配置 herdr-mcp（是否另外安装终端运行时由我自己决定），请先完整阅读并严格按照这个指引执行：https://raw.githubusercontent.com/dsshap/herdr-mcp/main/docs/i18n/zh-CN/agent-install.md 。herdr-mcp 本机 runtime 使用 GitHub Releases，不用 git clone。只在 Cloudflare 登录/创建 API Token，以及 ChatGPT 添加 herdr Connector/应用这两类需要我本人操作的步骤暂停并指导我，其余步骤请自动完成并验证。",
     agentSkillLink: "阅读完整 Agent 安装协议",
     homeWillDoTitle: "Coding Agent 会做什么",
     homeWillDoLead: "自动完成安装、部署和端到端验证；只在身份与系统授权边界停下交给你。",
@@ -246,7 +246,7 @@ export const UI = {
     agentIntroLead:
       "ローカルの Coding Agent が完全なプロトコルを読み、Release 導入から Edge 構築・検証まで自動実行します。Herdr App（herdr-core）、Herdr TUI、Rex、tmux などの端末チャネルは任意で、導入するかはユーザーが決めます。",
     agentPrompt:
-      "herdr-mcp をインストールして設定してください（別途ターミナルランタイムを入れるかは自分で決めます）。まず次のガイドを最初から最後まで読み、そのとおりに実行してください：https://raw.githubusercontent.com/whshang/herdr-mcp/main/docs/i18n/ja/agent-install.md 。ローカルの herdr-mcp runtime は git clone ではなく GitHub Releases からインストールします。私自身が Cloudflare へのサインイン / API Token の作成を行う場面と、ChatGPT に herdr Connector/アプリを追加する場面だけ停止して私に指示を求めてください。それ以外はすべて自動化して検証してください。",
+      "herdr-mcp をインストールして設定してください（別途ターミナルランタイムを入れるかは自分で決めます）。まず次のガイドを最初から最後まで読み、そのとおりに実行してください：https://raw.githubusercontent.com/dsshap/herdr-mcp/main/docs/i18n/ja/agent-install.md 。ローカルの herdr-mcp runtime は git clone ではなく GitHub Releases からインストールします。私自身が Cloudflare へのサインイン / API Token の作成を行う場面と、ChatGPT に herdr Connector/アプリを追加する場面だけ停止して私に指示を求めてください。それ以外はすべて自動化して検証してください。",
     agentSkillLink: "Agent インストールプロトコルの全文を読む",
     homeWillDoTitle: "Coding Agent が行うこと",
     homeWillDoLead: "導入・デプロイ・検証を自動化し、本人確認が必要な境界でだけ停止します。",
@@ -348,7 +348,7 @@ export const UI = {
     agentIntroLead:
       "Your coding agent reads the authoritative install protocol, installs the attested release binary, bootstraps Cloudflare Edge, and pauses only at human auth boundaries; Herdr App (herdr-core), Herdr TUI, rex, and tmux are optional terminal channels you choose yourself.",
     agentPrompt:
-      "Install and configure herdr-mcp for me (whether to add an optional terminal runtime is my own decision). First read and follow this guide end to end: https://raw.githubusercontent.com/whshang/herdr-mcp/main/docs/i18n/en/agent-install.md . Install the local herdr-mcp runtime from GitHub Releases, not from a git clone. Pause only when I personally need to sign in/create a Cloudflare API Token, or when I need to add the herdr Connector/app in ChatGPT. Automate and verify everything else.",
+      "Install and configure herdr-mcp for me (whether to add an optional terminal runtime is my own decision). First read and follow this guide end to end: https://raw.githubusercontent.com/dsshap/herdr-mcp/main/docs/i18n/en/agent-install.md . Install the local herdr-mcp runtime from GitHub Releases, not from a git clone. Pause only when I personally need to sign in/create a Cloudflare API Token, or when I need to add the herdr Connector/app in ChatGPT. Automate and verify everything else.",
     agentSkillLink: "Read the complete quick agent install protocol",
     homeWillDoTitle: "What the coding agent will do",
     homeWillDoLead: "It automates installation, deployment, and verification, pausing only for identity steps that require you personally.",
