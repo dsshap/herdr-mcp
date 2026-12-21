@@ -333,11 +333,18 @@ impl SkillService {
     }
 }
 
+/// Rust-native upgrade entrypoint. The legacy Node `herdr-self-update` updater
+/// refuses to run once the Rust runtime owns the service (#1024).
+const SELF_UPDATE_COMMAND: &str = "herdr-mcp update";
+const FORK_REPOSITORY_URL: &str = "github.com/dsshap/herdr-mcp";
+
 pub fn pointer() -> Value {
     json!({
         "tool": "herdr_skill",
+        "project_upstream": FORK_REPOSITORY_URL,
         "project_bundled": PROJECT_BUNDLED_SOURCE,
         "native_reference": NATIVE_LOCAL_SOURCE,
+        "self_update": SELF_UPDATE_COMMAND,
         "hint": "Load bundled policy when the task needs detailed operating rules or Agent control. Use include_native_reference=false unless native Herdr CLI semantics are specifically needed.",
     })
 }
@@ -787,9 +794,10 @@ mod tests {
     fn pointer_matches_public_inspect_contract() {
         let value = pointer();
         assert_eq!(value["tool"], "herdr_skill");
+        assert_eq!(value["project_upstream"], FORK_REPOSITORY_URL);
         assert_eq!(value["project_bundled"], PROJECT_BUNDLED_SOURCE);
         assert_eq!(value["native_reference"], NATIVE_LOCAL_SOURCE);
-        assert!(value.get("self_update").is_none());
+        assert_eq!(value["self_update"], "herdr-mcp update");
         assert!(!value.to_string().contains("herdr-self-update"));
     }
 

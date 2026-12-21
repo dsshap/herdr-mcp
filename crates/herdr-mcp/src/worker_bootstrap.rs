@@ -1203,12 +1203,7 @@ fn configured_or_link_edge_origin(
     Ok(crate::worker::production_link_identity()?.and_then(|identity| identity.edge_origin))
 }
 
-pub(crate) fn update_current_worker(_paths: &RuntimePaths) -> Result<Value, String> {
-    Err("updates disabled in this build".to_owned())
-}
-
-#[allow(dead_code)]
-fn update_current_worker_legacy(paths: &RuntimePaths) -> Result<Value, String> {
+pub(crate) fn update_current_worker(paths: &RuntimePaths) -> Result<Value, String> {
     let channel = crate::runtime_meta::runtime_channel();
     let has_dev_bundle_override = std::env::var_os("HERDR_MCP_EDGE_BUNDLE_PATH").is_some();
     if !worker_update_channel_allowed(channel, has_dev_bundle_override) {

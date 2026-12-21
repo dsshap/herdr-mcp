@@ -258,8 +258,6 @@ impl<W: Write> UpdateProgress<W> {
     }
 }
 
-const UPDATES_DISABLED_MESSAGE: &str = "updates disabled in this build";
-
 fn auto_update_policy(
     named_instance: bool,
     update_check: bool,
@@ -286,23 +284,7 @@ pub fn run(command: UpdateCommand) -> Result<ExitCode, String> {
             manifest_url,
             with_worker,
             force,
-        } => {
-            #[cfg(test)]
-            {
-                apply_inner(
-                    manifest_url.as_deref(),
-                    false,
-                    None,
-                    true,
-                    with_worker,
-                    force,
-                )
-            }
-            #[cfg(not(test))]
-            {
-                apply(manifest_url.as_deref(), with_worker, force)
-            }
-        }
+        } => apply(manifest_url.as_deref(), with_worker, force),
         UpdateCommand::MajorApply => major_apply(),
         UpdateCommand::MajorRollback => major_rollback(),
         #[cfg(any(target_os = "macos", target_os = "linux"))]
@@ -320,16 +302,7 @@ pub fn run(command: UpdateCommand) -> Result<ExitCode, String> {
         UpdateCommand::CleanupMajorBackup { .. } | UpdateCommand::Repair => {
             Err("update maintenance requires macOS or Linux".into())
         }
-        UpdateCommand::Auto => {
-            #[cfg(test)]
-            {
-                auto_impl()
-            }
-            #[cfg(not(test))]
-            {
-                auto()
-            }
-        }
+        UpdateCommand::Auto => auto(),
         UpdateCommand::Status => status(),
         UpdateCommand::Worker { job_id } => worker(&job_id),
         #[cfg(target_os = "macos")]
@@ -1291,22 +1264,15 @@ fn reconcile_worker_with_active_runtime(paths: &RuntimePaths) -> Value {
     }
 }
 
-#[cfg_attr(test, allow(dead_code))]
 fn apply(
-    _manifest_override: Option<&str>,
-    _with_worker: bool,
-    _force: bool,
+    manifest_override: Option<&str>,
+    with_worker: bool,
+    force: bool,
 ) -> Result<ExitCode, String> {
-    Err(UPDATES_DISABLED_MESSAGE.to_owned())
+    apply_inner(manifest_override, false, None, true, with_worker, force)
 }
 
-#[cfg_attr(test, allow(dead_code))]
 fn auto() -> Result<ExitCode, String> {
-    Err(UPDATES_DISABLED_MESSAGE.to_owned())
-}
-
-#[allow(dead_code)]
-fn auto_impl() -> Result<ExitCode, String> {
     let paths = RuntimePaths::discover()?;
     if let AutoUpdatePolicy::Skip(reason) = auto_update_policy(
         paths.instance.is_named(),
@@ -2033,11 +1999,18 @@ fn apply_inner(
 }
 
 fn major_apply() -> Result<ExitCode, String> {
-    Err(UPDATES_DISABLED_MESSAGE.to_owned())
+    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
+    {
+        Err("major state-schema upgrade is currently supported on macOS and Linux".to_owned())
+    }
+
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    {
+        major_apply_with_fence(None)
+    }
 }
 
 #[cfg(any(target_os = "macos", target_os = "linux"))]
-#[allow(dead_code)]
 fn major_apply_with_fence(fence: Option<&ContinuousStateWriteFence>) -> Result<ExitCode, String> {
     refuse_major_upgrade_inside_managed_exec()?;
     if SCHEMA_VERSION <= MAJOR_SOURCE_SCHEMA {
@@ -2118,11 +2091,9 @@ fn major_apply_with_fence(fence: Option<&ContinuousStateWriteFence>) -> Result<E
 /// printed before the failure reason. Without this file a field failure has no
 /// recoverable cause (`cat ~/.config/herdr-mcp/major-upgrade-last-failure.log`).
 #[cfg(any(target_os = "macos", target_os = "linux"))]
-#[allow(dead_code)]
 const MAJOR_FAILURE_LOG_NAME: &str = "major-upgrade-last-failure.log";
 
 #[cfg(any(target_os = "macos", target_os = "linux"))]
-#[allow(dead_code)]
 fn record_major_failure(config_dir: &Path, message: &str) -> Option<PathBuf> {
     use std::os::unix::fs::OpenOptionsExt;
 
@@ -2461,7 +2432,6 @@ fn prepare_major_upgrade_record(
 }
 
 #[cfg(any(target_os = "macos", target_os = "linux"))]
-#[allow(dead_code)]
 fn prepare_major_upgrade_record_with_fence(
     paths: &RuntimePaths,
     state_path: &Path,
@@ -9575,7 +9545,7 @@ mod tests {
         );
         let apply_err = major_apply().unwrap_err();
         assert!(
-            apply_err.contains("updates disabled in this build"),
+            apply_err.contains("offline_maintenance_required"),
             "{apply_err}"
         );
         assert!(!root.join("service_mutated").exists());
