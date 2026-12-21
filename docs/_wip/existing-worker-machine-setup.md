@@ -4,7 +4,7 @@ Runbook for an agent setting up a new workstation (for example `prodbox`) agains
 
 ## What you need before starting
 
-- The lockdown fork checked out on the new machine at the **same commit as devbox** (`git rev-parse HEAD` on devbox is currently `82cdac3b`; if devbox has advanced, use that commit):
+- The lockdown fork checked out on the new machine at the **same commit as devbox** (use the current `lockdown` branch tip; confirm `git rev-parse HEAD` matches devbox):
   ```bash
   git clone https://github.com/dsshap/herdr-mcp.git ~/Projects/herdr-mcp
   cd ~/Projects/herdr-mcp
