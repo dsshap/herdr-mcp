@@ -981,3 +981,64 @@ test("user manages OAuth client lifecycle and preserves managed clients across D
   );
   assert.equal(autoTokResp.status, 200);
 });
+
+test("user completes token exchange for a public DCR client that sends its issued secret | Given a DCR client registered with token_endpoint_auth_method none and an approved connector with an issued authorization code | When token exchange presents the DCR-issued client_secret via form body or HTTP Basic | Then the exchange succeeds and returns tokens", async () => {
+  const { env } = createHarness();
+  const device = await enrollDevice(env);
+
+  const regResp = await worker.fetch(
+    new Request(`${ISSUER}/oauth/register`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        client_name: "grok-public",
+        redirect_uris: [GOOGLE_REDIRECT],
+        token_endpoint_auth_method: "none",
+      }),
+    }),
+    env,
+  );
+  assert.equal(regResp.status, 201);
+  const client = await regResp.json();
+  assert.equal(client.token_endpoint_auth_method, "none");
+
+  const flow = await startAndApproveFlow(env, device, client.client_id, GOOGLE_REDIRECT, "grok-public-post");
+  const postResp = await worker.fetch(
+    new Request(`${ISSUER}/oauth/token`, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "authorization_code",
+        code: flow.code,
+        redirect_uri: GOOGLE_REDIRECT,
+        code_verifier: flow.verifier,
+        client_id: client.client_id,
+        client_secret: client.client_secret,
+      }),
+    }),
+    env,
+  );
+  assert.equal(postResp.status, 200);
+  const issued = await postResp.json();
+  assert.equal(typeof issued.access_token, "string");
+
+  const basicFlow = await startAndApproveFlow(env, device, client.client_id, GOOGLE_REDIRECT, "grok-public-basic");
+  const basicResp = await worker.fetch(
+    new Request(`${ISSUER}/oauth/token`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        authorization: `Basic ${btoa(`${client.client_id}:${client.client_secret}`)}`,
+      },
+      body: new URLSearchParams({
+        grant_type: "authorization_code",
+        code: basicFlow.code,
+        redirect_uri: GOOGLE_REDIRECT,
+        code_verifier: basicFlow.verifier,
+      }),
+    }),
+    env,
+  );
+  assert.equal(basicResp.status, 200);
+  assert.equal(typeof (await basicResp.json()).access_token, "string");
+});
