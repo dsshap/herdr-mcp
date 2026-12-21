@@ -1956,9 +1956,9 @@ mod tests {
     #[test]
     fn canonical_repo_id_accepts_common_git_remote_forms() {
         for remote in [
-            "git@github.com:WhShang/Herdr-MCP.git",
-            "ssh://git@github.com/WhShang/Herdr-MCP.git",
-            "https://github.com/WhShang/Herdr-MCP.git",
+            "git@github.com:dsshap/Herdr-MCP.git",
+            "ssh://git@github.com/dsshap/Herdr-MCP.git",
+            "https://github.com/dsshap/Herdr-MCP.git",
         ] {
             assert_eq!(
                 canonical_repo_id_from_remote(remote).as_deref(),

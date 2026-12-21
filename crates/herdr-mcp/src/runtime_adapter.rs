@@ -1406,6 +1406,15 @@ impl AdmittedBackendConfig {
         crate::config::Config::read_only_for_instance(&self.config_file, &self.instance)
             .map(|(config, _)| config)
     }
+
+    /// Resolve the remote-caller permission regime from the pinned config.
+    /// A missing, unreadable, or unparsable config fails closed to the original
+    /// lockdown regime rather than widening access.
+    pub(crate) fn remote_access(&self) -> crate::config::RemoteAccessConfig {
+        self.read_only_config()
+            .map(|config| config.remote_access)
+            .unwrap_or_default()
+    }
 }
 
 /// A file modified this recently is never served from the selection cache: a
@@ -5334,6 +5343,37 @@ mod tests {
     fn write_config_aged(path: &Path, content: &str, age: Duration) {
         std::fs::write(path, content).unwrap();
         set_config_age(path, age);
+    }
+
+    #[test]
+    fn remote_access_profile_resolves_from_admitted_config_and_fails_closed() {
+        use crate::config::RemoteAccessProfile;
+
+        let (root, admitted) = admitted_cache_fixture("remote-access");
+        let config_file = root.join("config.json");
+
+        // Absent config defaults to lockdown.
+        assert_eq!(
+            admitted.remote_access().profile,
+            RemoteAccessProfile::Lockdown
+        );
+
+        std::fs::write(
+            &config_file,
+            br#"{"runtime":{"backend":"tui"},"remote_access":{"profile":"relaxed"}}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            admitted.remote_access().profile,
+            RemoteAccessProfile::Relaxed
+        );
+
+        // A corrupt config must fail closed to lockdown rather than widening access.
+        std::fs::write(&config_file, b"{not json").unwrap();
+        assert_eq!(
+            admitted.remote_access().profile,
+            RemoteAccessProfile::Lockdown
+        );
     }
 
     fn set_config_age(path: &Path, age: Duration) {

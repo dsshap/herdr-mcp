@@ -632,7 +632,7 @@ pub(crate) fn admit_machine_call(
     outer_arguments: &Value,
     params: &Value,
     local_device_id: Option<&str>,
-    remote_caller: bool,
+    lockdown_remote_caller: bool,
 ) -> Result<(), Value> {
     let Some(desc) = descriptor_for_method(method) else {
         return Err(refusal_json(
@@ -641,7 +641,7 @@ pub(crate) fn admit_machine_call(
             format!("unknown machine plane method '{method}'"),
         ));
     };
-    if remote_caller {
+    if lockdown_remote_caller {
         return Err(refusal_json(
             method,
             "remote_machine_access_denied",
@@ -1662,5 +1662,20 @@ mod tests {
         assert_eq!(refusal["code"], json!("remote_machine_access_denied"));
         assert_eq!(refusal["plane"], json!("machine"));
         assert_eq!(refusal["delivery_state"], json!("not_delivered"));
+    }
+
+    #[test]
+    fn relaxed_profile_remote_machine_call_passes_lockdown_refusal() {
+        let admitted = admit_machine_call(
+            ps::MACHINE_EXEC_METHOD,
+            &json!({}),
+            &json!({"hc_machine": "r5c", "command": "echo hi"}),
+            None,
+            false,
+        );
+        assert!(
+            admitted.is_ok(),
+            "relaxed profile must fall through to upstream machine admission: {admitted:?}"
+        );
     }
 }

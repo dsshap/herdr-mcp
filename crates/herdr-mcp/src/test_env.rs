@@ -248,12 +248,53 @@ pub(crate) fn admitted_backend_selection() -> crate::runtime_adapter::RuntimeBac
 pub(crate) fn pinned_tui_admission(root: &Path) -> crate::runtime_adapter::AdmittedBackendConfig {
     let config_file = root.join("config.json");
     std::fs::create_dir_all(root).expect("fixture config dir");
-    std::fs::write(&config_file, br#"{"runtime":{"backend":"tui"}}"#).expect("fixture config");
+    std::fs::write(
+        &config_file,
+        br#"{"runtime":{"backend":"tui"},"remote_access":{"profile":"relaxed"}}"#,
+    )
+    .expect("fixture config");
     crate::runtime_adapter::AdmittedBackendConfig::from_parts(
         config_file,
         crate::instance::InstanceId::default_instance(),
         crate::runtime_adapter::EnvOverrides::default(),
     )
+}
+
+/// Write a pinned TUI config with the relaxed remote-caller profile.
+///
+/// Upstream router/terminal tests that exercise remote callers explicitly opt
+/// into the pre-lockdown regime instead of inheriting the production default.
+pub(crate) fn write_relaxed_tui_config(path: &Path) {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).expect("relaxed config dir");
+    }
+    std::fs::write(
+        path,
+        br#"{"runtime":{"backend":"tui"},"remote_access":{"profile":"relaxed"}}"#,
+    )
+    .expect("relaxed tui config");
+}
+
+/// Process-wide pinned TUI admission for tests that construct contexts without
+/// a per-test config file.
+///
+/// It keeps a developer's real `~/.config/herdr-mcp/config.json` (for example
+/// `runtime.backend = "herdr-core"`) from changing results, and opts into the
+/// relaxed remote profile that the pre-lockdown upstream tests exercise.
+pub(crate) fn pinned_tui_admission_default()
+-> &'static crate::runtime_adapter::AdmittedBackendConfig {
+    static ADMISSION: OnceLock<crate::runtime_adapter::AdmittedBackendConfig> = OnceLock::new();
+    ADMISSION.get_or_init(|| {
+        let unique = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|duration| duration.as_nanos())
+            .unwrap_or(0);
+        let root = std::env::temp_dir().join(format!(
+            "herdr-test-pinned-tui-{}-{unique}",
+            std::process::id()
+        ));
+        pinned_tui_admission(&root)
+    })
 }
 
 /// #768: the admission inputs for a test that deliberately adopts the backend
@@ -282,7 +323,7 @@ impl TuiConfigGuard {
         std::fs::create_dir_all(&config_dir).expect("tui config dir");
         std::fs::write(
             config_dir.join("config.json"),
-            br#"{"runtime":{"backend":"tui"}}"#,
+            br#"{"runtime":{"backend":"tui"},"remote_access":{"profile":"relaxed"}}"#,
         )
         .expect("tui config");
         unsafe {

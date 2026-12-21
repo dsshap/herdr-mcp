@@ -9227,23 +9227,30 @@ mod tests {
             &json!({}),
             Instant::now() - Duration::from_secs(1),
         );
-        assert_eq!(expired_list["ok"], json!(true));
-        assert_eq!(expired_list["incomplete"], json!(true));
-        assert_eq!(expired_list["deadline_exceeded"], json!(true));
-        assert_eq!(expired_list["runtime"], json!("tmux"));
-        assert_eq!(expired_list["fallback_allowed"], json!(false));
+        if crate::tmux_terminal::resolve_tmux_binary().is_ok() {
+            assert_eq!(expired_list["ok"], json!(true));
+            assert_eq!(expired_list["incomplete"], json!(true));
+            assert_eq!(expired_list["deadline_exceeded"], json!(true));
+            assert_eq!(expired_list["runtime"], json!("tmux"));
+            assert_eq!(expired_list["fallback_allowed"], json!(false));
 
-        // Explicit single-endpoint list failure on expired deadline also carries both flags.
-        let expired_explicit_list = terminal_readonly_call_with_deadline(
-            &reg,
-            TERMINAL_LIST_METHOD,
-            &json!({"backend_instance": "a"}),
-            Instant::now() - Duration::from_secs(1),
-        );
-        assert_eq!(expired_explicit_list["ok"], json!(false));
-        assert_eq!(expired_explicit_list["code"], json!("deadline_exceeded"));
-        assert_eq!(expired_explicit_list["incomplete"], json!(true));
-        assert_eq!(expired_explicit_list["deadline_exceeded"], json!(true));
+            // Explicit single-endpoint list failure on expired deadline also carries both flags.
+            let expired_explicit_list = terminal_readonly_call_with_deadline(
+                &reg,
+                TERMINAL_LIST_METHOD,
+                &json!({"backend_instance": "a"}),
+                Instant::now() - Duration::from_secs(1),
+            );
+            assert_eq!(expired_explicit_list["ok"], json!(false));
+            assert_eq!(expired_explicit_list["code"], json!("deadline_exceeded"));
+            assert_eq!(expired_explicit_list["incomplete"], json!(true));
+            assert_eq!(expired_explicit_list["deadline_exceeded"], json!(true));
+        } else {
+            assert_eq!(expired_list["ok"], json!(false));
+            assert_eq!(expired_list["code"], json!("tmux_not_installed"));
+            assert_eq!(expired_list["runtime"], json!("tmux"));
+            assert_eq!(expired_list["fallback_allowed"], json!(false));
+        }
 
         // TmuxError::into_json carries both flags for the overall deadline and
         // only `incomplete` for a per-command timeout.
@@ -13143,6 +13150,9 @@ mod tests {
         let config_path = hc.state_dir.join("config.json");
         let cfg = Config {
             runtime_herdr_core_socket: Some(socket_str),
+            remote_access: crate::config::RemoteAccessConfig {
+                profile: crate::config::RemoteAccessProfile::Relaxed,
+            },
             ..Default::default()
         };
         std::fs::write(&config_path, cfg.render()).unwrap();
@@ -14573,6 +14583,9 @@ mod tests {
         let config_path = root.join("config.json");
         let mut cfg = Config {
             runtime_backend: backend,
+            remote_access: crate::config::RemoteAccessConfig {
+                profile: crate::config::RemoteAccessProfile::Relaxed,
+            },
             ..Config::default()
         };
         cfg.terminals
@@ -16241,6 +16254,7 @@ mod tests {
     ) -> AdmittedBackendConfig {
         let config_path = root.join("config.json");
         let mut cfg = Config::default();
+        cfg.remote_access.profile = crate::config::RemoteAccessProfile::Relaxed;
         for (alias, sock) in sockets {
             cfg.terminals
                 .tmux
@@ -17844,6 +17858,9 @@ mod tests {
             runtime_backend: backend,
             runtime_herdr_core_socket: core_socket.map(|path| path.to_string_lossy().into_owned()),
             terminals: terminals.clone(),
+            remote_access: crate::config::RemoteAccessConfig {
+                profile: crate::config::RemoteAccessProfile::Relaxed,
+            },
             ..Default::default()
         };
         let path = root.join(format!("mp2-config-{}.json", backend.as_str()));

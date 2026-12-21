@@ -95,7 +95,36 @@ pub struct Config {
     pub agent_skill: AgentSkillConfig,
     pub terminals: TerminalsConfig,
     pub tailnet: TailnetConfig,
+    pub remote_access: RemoteAccessConfig,
     pub workspace_roots: Vec<String>,
+}
+
+/// Which remote-caller permission regime this runtime enforces.
+///
+/// `Lockdown` is the original private-fork allowlist: remote/relay/Tailnet/
+/// browser/WebChat callers may only use the fixed read tools and core terminal
+/// read/send methods, and machine-plane calls are refused. `Relaxed` disables
+/// the lockdown allowlist and restores upstream remote-caller admission (the
+/// normal read-only/write-root/ledger/backend gates still apply). Defaults to
+/// `Lockdown` so an unset or unreadable config never widens access.
+#[derive(Debug, Clone, Copy, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum RemoteAccessProfile {
+    #[default]
+    Lockdown,
+    Relaxed,
+}
+
+#[derive(Debug, Clone, Copy, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct RemoteAccessConfig {
+    pub profile: RemoteAccessProfile,
+}
+
+impl RemoteAccessConfig {
+    pub const fn is_lockdown(&self) -> bool {
+        matches!(self.profile, RemoteAccessProfile::Lockdown)
+    }
 }
 
 /// One local-agent Skill bundle this runtime is allowed to own.
@@ -343,6 +372,7 @@ struct JsonConfigInput {
     agent_skill: AgentSkillConfig,
     terminals: TerminalsConfig,
     tailnet: JsonTailnetInput,
+    remote_access: RemoteAccessConfig,
     workspace_roots: Vec<String>,
 }
 
@@ -396,6 +426,8 @@ struct JsonConfigOutput<'a> {
     terminals: &'a TerminalsConfig,
     #[serde(skip_serializing_if = "TailnetConfig::is_default")]
     tailnet: &'a TailnetConfig,
+    #[serde(skip_serializing_if = "RemoteAccessConfig::is_lockdown")]
+    remote_access: &'a RemoteAccessConfig,
     #[serde(skip_serializing_if = "slice_is_empty")]
     workspace_roots: &'a [String],
 }
@@ -463,6 +495,7 @@ impl Default for Config {
             agent_skill: AgentSkillConfig::default(),
             terminals: TerminalsConfig::default(),
             tailnet: TailnetConfig::default(),
+            remote_access: RemoteAccessConfig::default(),
             workspace_roots: Vec::new(),
         }
     }
@@ -668,6 +701,7 @@ impl Config {
             agent_skill: &self.agent_skill,
             terminals: &self.terminals,
             tailnet: &self.tailnet,
+            remote_access: &self.remote_access,
             workspace_roots: &self.workspace_roots,
         };
         let mut rendered = serde_json::to_string_pretty(&output)
@@ -790,6 +824,7 @@ fn parse_json(content: &str, instance: &InstanceId) -> Result<Config, String> {
     config.semantic = input.semantic;
     config.agent_skill = input.agent_skill;
     config.terminals = input.terminals;
+    config.remote_access = input.remote_access;
     config.workspace_roots = input.workspace_roots;
     if let Some(enabled) = input.tailnet.enabled {
         config.tailnet.enabled = enabled;
@@ -1575,6 +1610,7 @@ mod tests {
             agent_skill: AgentSkillConfig::default(),
             terminals: TerminalsConfig::default(),
             tailnet: TailnetConfig::default(),
+            remote_access: RemoteAccessConfig::default(),
             workspace_roots: Vec::new(),
         };
         assert_eq!(
@@ -2324,5 +2360,47 @@ device_id = "dev_01ARZ3NDEKTSV4RRFFQ69G5FAV"
         }
 
         let _ = fs::remove_dir_all(&root);
+    }
+    #[test]
+    fn remote_access_defaults_to_lockdown_and_relaxed_round_trips() {
+        let default_cfg = Config::default();
+        assert!(default_cfg.remote_access.is_lockdown());
+        assert!(!default_cfg.render().contains("\"remote_access\""));
+
+        let relaxed = parse_json(
+            r#"{"remote_access":{"profile":"relaxed"}}"#,
+            &InstanceId::default_instance(),
+        )
+        .unwrap();
+        assert_eq!(relaxed.remote_access.profile, RemoteAccessProfile::Relaxed);
+        let rendered = relaxed.render();
+        assert!(rendered.contains("\"remote_access\""));
+        assert_eq!(
+            parse_json(&rendered, &InstanceId::default_instance()).unwrap(),
+            relaxed
+        );
+
+        let explicit = parse_json(
+            r#"{"remote_access":{"profile":"lockdown"}}"#,
+            &InstanceId::default_instance(),
+        )
+        .unwrap();
+        assert!(explicit.remote_access.is_lockdown());
+        assert!(!explicit.render().contains("\"remote_access\""));
+
+        assert!(
+            parse_json(
+                r#"{"remote_access":{"profile":"open"}}"#,
+                &InstanceId::default_instance()
+            )
+            .is_err()
+        );
+        assert!(
+            parse_json(
+                r#"{"remote_access":{"profile":"relaxed","extra":true}}"#,
+                &InstanceId::default_instance()
+            )
+            .is_err()
+        );
     }
 }

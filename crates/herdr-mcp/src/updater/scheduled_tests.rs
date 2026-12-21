@@ -282,7 +282,7 @@ impl Scenario {
             .unwrap();
             stream.write_all(&bytes).unwrap();
         });
-        let result = auto();
+        let result = super::auto_impl();
         // Wake the fixture server even if admission fails before downloading.
         let _ = std::net::TcpStream::connect(address);
         server.join().unwrap();
@@ -375,7 +375,7 @@ fn auto_refuses_skipped_epoch_missing_declaration_and_predecessor_mismatch_witho
             },
             false,
         );
-        let error = auto().unwrap_err();
+        let error = super::auto_impl().unwrap_err();
         assert!(error.contains("local epoch 6"), "{case}: {error}");
         assert!(!scenario.root.join("update").exists());
         assert!(!scenario.root.join("worker-argv").exists());
@@ -400,7 +400,7 @@ fn auto_refuses_state_schema_migration_and_points_to_explicit_update() {
         },
         false,
     );
-    let error = auto().unwrap_err();
+    let error = super::auto_impl().unwrap_err();
     assert!(
         error.contains("scheduled/automatic updates refuse state-schema migrations"),
         "{error}"
@@ -656,7 +656,7 @@ fn auto_still_fails_closed_on_forward_contract_mismatch() {
             },
             false,
         );
-        let error = auto().unwrap_err();
+        let error = super::auto_impl().unwrap_err();
         assert!(
             error.contains("contract identity mismatch"),
             "{case}: {error}"

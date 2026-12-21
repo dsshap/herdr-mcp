@@ -254,8 +254,13 @@ impl RuntimeGenerationManager {
             0.0,
             10_000.0,
         );
+        // Loopback-only runtime endpoints must never traverse an ambient
+        // HTTP(S)_PROXY. Without no_proxy a concurrent test (or developer
+        // shell) proxy setting can turn a local catalog probe into
+        // `catalog_unreachable`.
         let catalog_client = reqwest::Client::builder()
             .redirect(reqwest::redirect::Policy::none())
+            .no_proxy()
             .build()
             .map_err(|_| ManagerConfigError::ClientBuildFailed)?;
         let transport = Arc::new(make_transport(

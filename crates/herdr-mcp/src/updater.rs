@@ -286,7 +286,23 @@ pub fn run(command: UpdateCommand) -> Result<ExitCode, String> {
             manifest_url,
             with_worker,
             force,
-        } => apply(manifest_url.as_deref(), with_worker, force),
+        } => {
+            #[cfg(test)]
+            {
+                apply_inner(
+                    manifest_url.as_deref(),
+                    false,
+                    None,
+                    true,
+                    with_worker,
+                    force,
+                )
+            }
+            #[cfg(not(test))]
+            {
+                apply(manifest_url.as_deref(), with_worker, force)
+            }
+        }
         UpdateCommand::MajorApply => major_apply(),
         UpdateCommand::MajorRollback => major_rollback(),
         #[cfg(any(target_os = "macos", target_os = "linux"))]
@@ -304,7 +320,16 @@ pub fn run(command: UpdateCommand) -> Result<ExitCode, String> {
         UpdateCommand::CleanupMajorBackup { .. } | UpdateCommand::Repair => {
             Err("update maintenance requires macOS or Linux".into())
         }
-        UpdateCommand::Auto => auto(),
+        UpdateCommand::Auto => {
+            #[cfg(test)]
+            {
+                auto_impl()
+            }
+            #[cfg(not(test))]
+            {
+                auto()
+            }
+        }
         UpdateCommand::Status => status(),
         UpdateCommand::Worker { job_id } => worker(&job_id),
         #[cfg(target_os = "macos")]
@@ -1266,6 +1291,7 @@ fn reconcile_worker_with_active_runtime(paths: &RuntimePaths) -> Value {
     }
 }
 
+#[cfg_attr(test, allow(dead_code))]
 fn apply(
     _manifest_override: Option<&str>,
     _with_worker: bool,
@@ -1274,6 +1300,7 @@ fn apply(
     Err(UPDATES_DISABLED_MESSAGE.to_owned())
 }
 
+#[cfg_attr(test, allow(dead_code))]
 fn auto() -> Result<ExitCode, String> {
     Err(UPDATES_DISABLED_MESSAGE.to_owned())
 }

@@ -52,6 +52,21 @@ Edge (`edge/cloudflare/src/oauth-public.ts`):
 
 - **DCR public-client fix.** A client registered with `token_endpoint_auth_method: none` may present the secret returned by `/oauth/register` (or an empty Basic secret) on token exchange; PKCE is still required. Without this, Grok failed with `client_auth_method_mismatch`. Regression test added in `edge/cloudflare/tests/oauth-client-management.test.mjs`.
 
+## Permission profiles
+
+The remote-caller allowlist is selected per installed runtime from `config.json`:
+
+```json
+{
+  "remote_access": { "profile": "relaxed" }
+}
+```
+
+- `lockdown` (default, and the fallback when the key is absent, the config is unreadable/corrupt, or a context has no pinned admitted config): the original strict allowlist described below, plus refusal of remote machine-plane calls.
+- `relaxed`: skips the lockdown allowlist refusal and the remote machine-plane backstop, restoring upstream remote-caller admission. The global gates still apply: `HERDR_MCP_READONLY`, `HERDR_MCP_WRITE_ROOTS`, receipt-gated terminal relay writes, `terminals.remote_read_allowlist`, and backend capability admission.
+
+`remote_access` is omitted when rendering the default `lockdown` profile, so existing config files and older binaries that use `deny_unknown_fields` are unaffected. Install a runtime that supports this key before adding it to a machine's `config.json`; prodbox should leave it unset (lockdown) while devbox may opt into `relaxed`.
+
 ## What Grok can and cannot do
 
 Allowed: read/inspect runtime, read/list/grep files, read-only git (`status`/`diff`/`log`/`identity`), list/get/read core terminals, and send text into an existing core terminal.

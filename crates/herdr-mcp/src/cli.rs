@@ -7087,7 +7087,7 @@ mod tests {
                 "connector",
                 "label",
                 "conn_webchat_test_1",
-                "ChatGPT-Whshang1@gmail.com"
+                "ChatGPT-user@example.com"
             ]))
             .unwrap()
             .command,

@@ -2646,7 +2646,7 @@ mod tests {
         std::fs::create_dir_all(root.join("config"))?;
         std::fs::write(
             root.join("config/config.json"),
-            r#"{"runtime":{"backend":"none"}}"#,
+            r#"{"runtime":{"backend":"none"},"remote_access":{"profile":"relaxed"}}"#,
         )?;
         let mut host = Candidate::start(&root);
         let request = json!({"backend_instance":"pty", "cwd":root, "argv":["/bin/sh", "-c",

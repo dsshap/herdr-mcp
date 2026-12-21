@@ -472,7 +472,8 @@ fn spawn_candidate(
         "runtime": {
             "backend": backend,
             "herdr_core_socket": core_socket.to_string_lossy(),
-        }
+        },
+        "remote_access": { "profile": "relaxed" },
     });
     if let (Some(dst), Some(src)) = (cfg.as_object_mut(), extra_config.as_object()) {
         for (k, v) in src {
