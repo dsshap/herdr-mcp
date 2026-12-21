@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 
 const TAG_RE = /^v\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/;
-const PR_RE = /https:\/\/github\.com\/whshang\/herdr-mcp\/pull\/\d+/;
+const PR_RE = /https:\/\/github\.com\/dsshap\/herdr-mcp\/pull\/\d+/;
 
 function section(lines, headingPredicate) {
   const start = lines.findIndex((line) => /^##\s+/.test(line) && headingPredicate(line));

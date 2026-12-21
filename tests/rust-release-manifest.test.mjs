@@ -51,7 +51,7 @@ test("user receives a complete trusted manifest | Given all release assets | Whe
     const manifest = await buildRustReleaseManifest({
       root,
       assetsDir,
-      repo: "whshang/herdr-mcp",
+      repo: "dsshap/herdr-mcp",
       tag: "v1.2.3-alpha.4",
       repositoryId: "1340180695",
       sourceCommit: "a".repeat(40),
@@ -66,7 +66,7 @@ test("user receives a complete trusted manifest | Given all release assets | Whe
       source_ref: "refs/tags/v1.2.3-alpha.4",
     });
     assert.deepEqual(manifest.repository_identity, {
-      repository: "whshang/herdr-mcp",
+      repository: "dsshap/herdr-mcp",
       repository_id: 1340180695,
     });
     assert.deepEqual(manifest.provenance, {
@@ -107,7 +107,7 @@ test("user receives a complete trusted manifest | Given all release assets | Whe
     const rehearsal = await buildRustReleaseManifest({
       root,
       assetsDir,
-      repo: "whshang/herdr-mcp",
+      repo: "dsshap/herdr-mcp",
       tag: "v1.2.3-alpha.4",
       repositoryId: "1340180695",
       sourceCommit: "b".repeat(40),
@@ -152,7 +152,7 @@ test("user can cross one runtime epoch | Given the frozen rollback baseline | Wh
   }
   await writeFile(join(assetsDir, edgeReleaseAssetName("1.1.0-rc.1")), "export default {};\n");
   const options = {
-    root, assetsDir, repo: "whshang/herdr-mcp", tag: "v1.1.0-rc.1",
+    root, assetsDir, repo: "dsshap/herdr-mcp", tag: "v1.1.0-rc.1",
     repositoryId: "1340180695", sourceCommit: "a".repeat(40), sourceRef: "refs/tags/v1.1.0-rc.1",
   };
   try {
@@ -319,7 +319,7 @@ test("user receives a manifest-bound legacy pair qualification digest | Given a 
   const options = {
     root,
     assetsDir,
-    repo: "whshang/herdr-mcp",
+    repo: "dsshap/herdr-mcp",
     tag: "v1.5.0",
     repositoryId: "1340180695",
     sourceCommit: "b".repeat(40),
@@ -408,7 +408,7 @@ test("user manifest build rejects unqualified or tampered legacy qualification a
   const options = {
     root,
     assetsDir,
-    repo: "whshang/herdr-mcp",
+    repo: "dsshap/herdr-mcp",
     tag: "v1.5.0",
     repositoryId: "1340180695",
     sourceCommit: "b".repeat(40),
@@ -558,7 +558,7 @@ test("user receives a deterministic legacy pair qualification asset | Given a 1.
     const manifest = await buildRustReleaseManifest({
       root,
       assetsDir,
-      repo: "whshang/herdr-mcp",
+      repo: "dsshap/herdr-mcp",
       tag: "v1.5.0",
       repositoryId: "1340180695",
       sourceCommit: "b".repeat(40),
@@ -592,7 +592,7 @@ test("user receives a deterministic legacy pair qualification asset | Given a 1.
       const manifest160 = await buildRustReleaseManifest({
         root,
         assetsDir: assets160Dir,
-        repo: "whshang/herdr-mcp",
+        repo: "dsshap/herdr-mcp",
         tag: "v1.6.0",
         repositoryId: "1340180695",
         sourceCommit: "d".repeat(40),
@@ -645,7 +645,7 @@ test("user qualification generator refuses unqualified targets, schema migration
   const manifestOptions = {
     root,
     assetsDir,
-    repo: "whshang/herdr-mcp",
+    repo: "dsshap/herdr-mcp",
     tag: "v1.5.1",
     repositoryId: "1340180695",
     sourceCommit: "c".repeat(40),
@@ -793,7 +793,7 @@ test("user cannot qualify a drifted contract or arbitrary source digest | Given 
   const manifestOptions = {
     root,
     assetsDir,
-    repo: "whshang/herdr-mcp",
+    repo: "dsshap/herdr-mcp",
     tag: "v1.5.0",
     repositoryId: "1340180695",
     sourceCommit: "b".repeat(40),
@@ -964,7 +964,7 @@ test("user cannot publish modified qualification or binary bytes | Given a relea
     const manifest = await buildRustReleaseManifest({
       root,
       assetsDir,
-      repo: "whshang/herdr-mcp",
+      repo: "dsshap/herdr-mcp",
       tag: "v1.5.0",
       repositoryId: "1340180695",
       sourceCommit: "b".repeat(40),
@@ -1111,7 +1111,7 @@ test("user cannot qualify malformed semver or non-1.5/1.6 release targets | Give
         buildRustReleaseManifest({
           root,
           assetsDir,
-          repo: "whshang/herdr-mcp",
+          repo: "dsshap/herdr-mcp",
           tag: `v${nonBridgeVersion}`,
           repositoryId: "1340180695",
           sourceCommit: "e".repeat(40),
@@ -1132,7 +1132,7 @@ test("user cannot qualify malformed semver or non-1.5/1.6 release targets | Give
           target: "aarch64-apple-darwin",
           size: armBytes.length,
           sha256: armSha,
-          url: `https://github.com/whshang/herdr-mcp/releases/download/v${nonBridgeVersion}/${releaseAssetName(nonBridgeVersion, "aarch64-apple-darwin")}`,
+          url: `https://github.com/dsshap/herdr-mcp/releases/download/v${nonBridgeVersion}/${releaseAssetName(nonBridgeVersion, "aarch64-apple-darwin")}`,
         }],
         legacy_compatible_pairs: [{
           platform: "aarch64-apple-darwin",

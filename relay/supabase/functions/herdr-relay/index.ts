@@ -42,8 +42,7 @@ export const AUTH_ALLOWED_HOSTS_ENV = "HERDR_RELAY_AUTH_ALLOWED_HOSTS";
  * empty string disables the pairing route while keeping WSS unchanged).
  */
 export const DEFAULT_PAIRING_ALLOWED_UPSTREAMS: readonly string[] = [
-  "herdr-edge-prod.whshang.workers.dev",
-  "herdr-mcp.agentforme.cc.cd",
+  "herdr-edge.dsshap.workers.dev",
 ];
 export const DEFAULT_PAIRING_RATE_LIMITS = {
   windowMs: 60_000,

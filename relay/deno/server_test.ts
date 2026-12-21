@@ -46,7 +46,7 @@ Deno.test("deno.json locks dynamic deploy runtime and entrypoint", async () => {
 });
 
 Deno.test("health endpoint returns ok JSON", async () => {
-  const req = new Request("https://relay.herdr-mcp.deno.net/health", {
+  const req = new Request("https://relay-a.example/health", {
     method: "GET",
   });
   const res = await handleRequest(req);
@@ -59,7 +59,7 @@ Deno.test("health endpoint returns ok JSON", async () => {
 
 Deno.test("rejects non-GET methods", async () => {
   const req = new Request(
-    "https://relay.herdr-mcp.deno.net/v1/worker.workers.dev/ws/dev_01ARZ3NDEKTSV4RRFFQ69G5FAV",
+    "https://relay-a.example/v1/worker.workers.dev/ws/dev_01ARZ3NDEKTSV4RRFFQ69G5FAV",
     {
       method: "POST",
     },
@@ -70,7 +70,7 @@ Deno.test("rejects non-GET methods", async () => {
 
 Deno.test("rejects non-WebSocket requests without Upgrade header", async () => {
   const req = new Request(
-    "https://relay.herdr-mcp.deno.net/v1/worker.workers.dev/ws/dev_01ARZ3NDEKTSV4RRFFQ69G5FAV",
+    "https://relay-a.example/v1/worker.workers.dev/ws/dev_01ARZ3NDEKTSV4RRFFQ69G5FAV",
     {
       method: "GET",
     },
@@ -81,7 +81,7 @@ Deno.test("rejects non-WebSocket requests without Upgrade header", async () => {
 
 Deno.test("validateRelayRequest accepts canonical and legacy workstation ids with path-based host", () => {
   const url = new URL(
-    "https://relay.herdr-mcp.deno.net/v1/my-team.workers.dev/ws/dev_01ARZ3NDEKTSV4RRFFQ69G5FAV",
+    "https://relay-a.example/v1/my-team.workers.dev/ws/dev_01ARZ3NDEKTSV4RRFFQ69G5FAV",
   );
   const headers = new Headers({
     "sec-websocket-protocol": "herdr-link.v1, herdr-auth.deadbeef0123",
@@ -100,7 +100,7 @@ Deno.test("validateRelayRequest accepts canonical and legacy workstation ids wit
 
   const legacy = validateRelayRequest(
     new URL(
-      "https://relay.herdr-mcp.deno.net/v1/my-team.workers.dev/ws/prod-real-runtime",
+      "https://relay-a.example/v1/my-team.workers.dev/ws/prod-real-runtime",
     ),
     headers,
   );
@@ -114,10 +114,10 @@ Deno.test("validateRelayRequest rejects non-workers.dev upstream hosts in path",
   });
 
   const disallowed = [
-    "https://relay.herdr-mcp.deno.net/v1/evil.com/ws/dev_01ARZ3NDEKTSV4RRFFQ69G5FAV",
-    "https://relay.herdr-mcp.deno.net/v1/workers.dev/ws/dev_01ARZ3NDEKTSV4RRFFQ69G5FAV",
-    "https://relay.herdr-mcp.deno.net/v1/192.168.1.1/ws/dev_01ARZ3NDEKTSV4RRFFQ69G5FAV",
-    "https://relay.herdr-mcp.deno.net/v1/target.workers.dev:8443/ws/dev_01ARZ3NDEKTSV4RRFFQ69G5FAV",
+    "https://relay-a.example/v1/evil.com/ws/dev_01ARZ3NDEKTSV4RRFFQ69G5FAV",
+    "https://relay-a.example/v1/workers.dev/ws/dev_01ARZ3NDEKTSV4RRFFQ69G5FAV",
+    "https://relay-a.example/v1/192.168.1.1/ws/dev_01ARZ3NDEKTSV4RRFFQ69G5FAV",
+    "https://relay-a.example/v1/target.workers.dev:8443/ws/dev_01ARZ3NDEKTSV4RRFFQ69G5FAV",
   ];
 
   for (const raw of disallowed) {
@@ -134,7 +134,7 @@ Deno.test("validateRelayRequest rejects query-string target overrides", () => {
     "sec-websocket-protocol": "herdr-link.v1, herdr-auth.deadbeef0123",
   });
   const url = new URL(
-    "https://relay.herdr-mcp.deno.net/v1/target.workers.dev/ws/dev_01ARZ3NDEKTSV4RRFFQ69G5FAV?upstream=evil.workers.dev",
+    "https://relay-a.example/v1/target.workers.dev/ws/dev_01ARZ3NDEKTSV4RRFFQ69G5FAV?upstream=evil.workers.dev",
   );
   const res = validateRelayRequest(url, headers);
   assertEquals(res.ok, false);
@@ -155,7 +155,7 @@ Deno.test("validateRelayRequest rejects invalid workstation IDs", () => {
 
   for (const id of badIds) {
     const url = new URL(
-      `https://relay.herdr-mcp.deno.net/v1/target.workers.dev/ws/${id}`,
+      `https://relay-a.example/v1/target.workers.dev/ws/${id}`,
     );
     const res = validateRelayRequest(url, headers);
     assertEquals(res.ok, false);
@@ -167,7 +167,7 @@ Deno.test("validateRelayRequest rejects invalid workstation IDs", () => {
 
 Deno.test("validateRelayRequest rejects malformed auth protocol formats without echoing secret", () => {
   const url = new URL(
-    "https://relay.herdr-mcp.deno.net/v1/target.workers.dev/ws/dev_01ARZ3NDEKTSV4RRFFQ69G5FAV",
+    "https://relay-a.example/v1/target.workers.dev/ws/dev_01ARZ3NDEKTSV4RRFFQ69G5FAV",
   );
 
   const badAuth = [
@@ -192,7 +192,7 @@ Deno.test("validateRelayRequest rejects malformed auth protocol formats without 
 
 Deno.test("validateRelayRequest rejects missing, duplicate, or extra subprotocols", () => {
   const url = new URL(
-    "https://relay.herdr-mcp.deno.net/v1/target.workers.dev/ws/dev_01ARZ3NDEKTSV4RRFFQ69G5FAV",
+    "https://relay-a.example/v1/target.workers.dev/ws/dev_01ARZ3NDEKTSV4RRFFQ69G5FAV",
   );
 
   const badProtocols = [
@@ -586,14 +586,14 @@ Deno.test("pairing static allowlist ships with default production Edge hosts and
   const defaults = resolvePairingAllowedHosts(
     DEFAULT_PAIRING_ALLOWED_UPSTREAMS,
   );
-  assertEquals(defaults.has("herdr-edge-prod.whshang.workers.dev"), true);
-  assertEquals(defaults.has("herdr-mcp.agentforme.cc.cd"), true);
+  assertEquals(defaults.has("herdr-edge.dsshap.workers.dev"), true);
+  assertEquals(defaults.has("herdr-edge.dsshap.workers.dev"), true);
 
   // Calling without arguments under --allow-read (no --allow-env) safely falls
   // back to compiled defaults instead of throwing PermissionDenied.
   const noEnvDefaults = resolvePairingAllowedHosts();
-  assertEquals(noEnvDefaults.has("herdr-edge-prod.whshang.workers.dev"), true);
-  assertEquals(noEnvDefaults.has("herdr-mcp.agentforme.cc.cd"), true);
+  assertEquals(noEnvDefaults.has("herdr-edge.dsshap.workers.dev"), true);
+  assertEquals(noEnvDefaults.has("herdr-edge.dsshap.workers.dev"), true);
 
   const custom = resolvePairingAllowedHosts([
     "ALLOWED.Example.com",
@@ -624,12 +624,12 @@ Deno.test("pairing consume forwards valid POST byte-for-byte once, strips caller
     const variant of [
       {
         url:
-          "https://relay.herdr-mcp.deno.net/v1/pairing/allowed-edge.example/consume",
+          "https://relay-a.example/v1/pairing/allowed-edge.example/consume",
         pathPrefix: undefined,
       },
       {
         url:
-          "https://sppeaueojvcxifimozqx.supabase.co/herdr-relay/v1/pairing/allowed-edge.example/consume",
+          "https://relay-b.example/herdr-relay/v1/pairing/allowed-edge.example/consume",
         pathPrefix: "/herdr-relay",
       },
     ]
@@ -724,7 +724,7 @@ Deno.test("pairing consume rejects unmapped upstream, wrong method, oversize, qu
   for (const host of ["forbidden-edge.example", "other.workers.dev"]) {
     const res = await handleRequest(
       new Request(
-        `https://relay.herdr-mcp.deno.net/v1/pairing/${host}/consume`,
+        `https://relay-a.example/v1/pairing/${host}/consume`,
         {
           method: "POST",
           headers: { "content-type": "application/json" },
@@ -743,7 +743,7 @@ Deno.test("pairing consume rejects unmapped upstream, wrong method, oversize, qu
   for (const method of ["GET", "PUT"]) {
     const res = await handleRequest(
       new Request(
-        "https://relay.herdr-mcp.deno.net/v1/pairing/allowed-edge.example/consume",
+        "https://relay-a.example/v1/pairing/allowed-edge.example/consume",
         { method },
       ),
       baseOptions,
@@ -755,8 +755,8 @@ Deno.test("pairing consume rejects unmapped upstream, wrong method, oversize, qu
   // 3. Query string (non-empty and bare '?')
   for (
     const rawUrl of [
-      "https://relay.herdr-mcp.deno.net/v1/pairing/allowed-edge.example/consume?target=evil.example",
-      "https://relay.herdr-mcp.deno.net/v1/pairing/allowed-edge.example/consume?",
+      "https://relay-a.example/v1/pairing/allowed-edge.example/consume?target=evil.example",
+      "https://relay-a.example/v1/pairing/allowed-edge.example/consume?",
     ]
   ) {
     const res = await handleRequest(
@@ -779,7 +779,7 @@ Deno.test("pairing consume rejects unmapped upstream, wrong method, oversize, qu
   });
   const resOversize = await handleRequest(
     new Request(
-      "https://relay.herdr-mcp.deno.net/v1/pairing/allowed-edge.example/consume",
+      "https://relay-a.example/v1/pairing/allowed-edge.example/consume",
       {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -798,7 +798,7 @@ Deno.test("pairing consume rejects unmapped upstream, wrong method, oversize, qu
   });
   const resOversizeStream = await handleRequest(
     new Request(
-      "https://relay.herdr-mcp.deno.net/v1/pairing/allowed-edge.example/consume",
+      "https://relay-a.example/v1/pairing/allowed-edge.example/consume",
       {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -812,7 +812,7 @@ Deno.test("pairing consume rejects unmapped upstream, wrong method, oversize, qu
   // 5. Wrong content-type, invalid path, and unexpected body field
   const resMedia = await handleRequest(
     new Request(
-      "https://relay.herdr-mcp.deno.net/v1/pairing/allowed-edge.example/consume",
+      "https://relay-a.example/v1/pairing/allowed-edge.example/consume",
       {
         method: "POST",
         headers: { "content-type": "text/plain" },
@@ -825,7 +825,7 @@ Deno.test("pairing consume rejects unmapped upstream, wrong method, oversize, qu
 
   const resBadPath = await handleRequest(
     new Request(
-      "https://relay.herdr-mcp.deno.net/v1/pairing/allowed-edge.example/consume/extra",
+      "https://relay-a.example/v1/pairing/allowed-edge.example/consume/extra",
       {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -838,7 +838,7 @@ Deno.test("pairing consume rejects unmapped upstream, wrong method, oversize, qu
 
   const resExtraField = await handleRequest(
     new Request(
-      "https://relay.herdr-mcp.deno.net/v1/pairing/allowed-edge.example/consume",
+      "https://relay-a.example/v1/pairing/allowed-edge.example/consume",
       {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -859,7 +859,7 @@ Deno.test("pairing consume rejects unmapped upstream, wrong method, oversize, qu
 Deno.test("pairing consume splits 502 (pre-send connect failure) vs 504 (post-send reset/timeout) and rejects redirects", async () => {
   const makeReq = () =>
     new Request(
-      "https://relay.herdr-mcp.deno.net/v1/pairing/allowed-edge.example/consume",
+      "https://relay-a.example/v1/pairing/allowed-edge.example/consume",
       {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -1086,7 +1086,7 @@ Deno.test("pairing consume enforces per-IP, per-upstream, and global concurrency
 
   const makeReq = (spoofedXff: string) =>
     new Request(
-      "https://relay.herdr-mcp.deno.net/v1/pairing/allowed-edge.example/consume",
+      "https://relay-a.example/v1/pairing/allowed-edge.example/consume",
       {
         method: "POST",
         headers: {
@@ -1211,7 +1211,7 @@ Deno.test("auth challenge route forwards allowlisted requests, enforces strict O
 
   const res = await handleRequest(
     new Request(
-      "https://relay.herdr-mcp.deno.net/v1/auth/allowed-edge.example/challenge",
+      "https://relay-a.example/v1/auth/allowed-edge.example/challenge",
       {
         method: "POST",
         headers: {
@@ -1255,7 +1255,7 @@ Deno.test("auth challenge route forwards allowlisted requests, enforces strict O
 
   const badOrigin = await handleRequest(
     new Request(
-      "https://relay.herdr-mcp.deno.net/v1/auth/allowed-edge.example/challenge",
+      "https://relay-a.example/v1/auth/allowed-edge.example/challenge",
       {
         method: "POST",
         headers: {
@@ -1274,7 +1274,7 @@ Deno.test("auth challenge route forwards allowlisted requests, enforces strict O
 
   const wsModeC = validateRelayRequest(
     new URL(
-      "https://relay.herdr-mcp.deno.net/v1/my-team.workers.dev/ws/dev_01ARZ3NDEKTSV4RRFFQ69G5FAV",
+      "https://relay-a.example/v1/my-team.workers.dev/ws/dev_01ARZ3NDEKTSV4RRFFQ69G5FAV",
     ),
     new Headers({
       "sec-websocket-protocol": "herdr-link.v1",

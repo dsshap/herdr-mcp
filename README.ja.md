@@ -4,7 +4,7 @@
 
 特定の端末に依存せず単体で動作する汎用ローカル実行サービス：ChatGPT・Claude・Grok などの Web AI を自分の開発マシンに接続し、端末未導入のままファイル操作・Git・コマンド実行を提供し、必要に応じて組み込み `pty`（macOS/Linux/Windows）・Herdr App（`herdr-core`）・Herdr TUI・Rex・tmux などの端末チャネルや複数マシン連携を追加できます。
 
-**[ドキュメント](https://whshang.github.io/herdr-mcp/ja/)**
+**[ドキュメント](https://dsshap.github.io/herdr-mcp/ja/)**
 
 ![Herdr-MCP 1.1 アーキテクチャ](assets/architecture-ja.svg)
 
@@ -13,7 +13,7 @@
 対象コンピュータ上の Coding Agent に次の一文を送ってください：
 
 ```text
-https://raw.githubusercontent.com/whshang/herdr-mcp/main/docs/i18n/ja/agent-install.md に従って herdr-mcp をインストール・設定してください。最新の Stable GitHub Release を使い、安全に自動化できる手順はすべて自動実行し、Cloudflare のサインイン/承認、macOS のフルディスクアクセス、ChatGPT OAuth/Connector 承認で私の操作が必要なときだけ一時停止してください。
+https://raw.githubusercontent.com/dsshap/herdr-mcp/main/docs/i18n/ja/agent-install.md に従って herdr-mcp をインストール・設定してください。最新の Stable GitHub Release を使い、安全に自動化できる手順はすべて自動実行し、Cloudflare のサインイン/承認、macOS のフルディスクアクセス、ChatGPT OAuth/Connector 承認で私の操作が必要なときだけ一時停止してください。
 ```
 
 Agent が環境確認、herdr-mcp のインストール、Worker のデプロイ、ワークステーション接続、最終検証まで実行します。Herdr（TUI）、herdr-core、rex、tmux はすべて任意のターミナルランタイムで、導入するかはユーザーが決めます。どれも入れなくても herdr-mcp は単体で動作し（macOS/Linux/Windows では組み込み `pty` もローカル動作し）、従来型ペインツール（`herdr_prompt`/`herdr_since`/`herdr_skill`）だけが `terminal_runtime_not_configured` を返します。
@@ -117,7 +117,7 @@ Side Panel の Control Center、Project 連携、次ターン予約、ID 不要�
 herdr-mcp extension standalone install
 ```
 
-[Chrome Web Store](https://chromewebstore.google.com/detail/kpcengcaammanfnbclapecdgahdmhanp) · [拡張ガイド](docs/i18n/ja/extension.md) · [Control Center](docs/i18n/ja/browser-control-center.md) · [ブラウザー連続作業](docs/i18n/ja/browser-continuity.md)
+[拡張ガイド](docs/i18n/ja/extension.md) · [Control Center](docs/i18n/ja/browser-control-center.md) · [ブラウザー連続作業](docs/i18n/ja/browser-continuity.md)
 
 ## 状態確認とアップデート
 
@@ -133,7 +133,7 @@ herdr-mcp update
 
 macOS Apple Silicon、Linux x86_64、Linux ARM64 は Production。Windows x86_64 / ARM64 は現在 Candidate。WSL は未対応です。
 
-[Platform support](docs/i18n/ja/platform-support-matrix.md) · [自己更新ガイド](docs/i18n/ja/runtime-self-upgrade.md) · [CLI reference](docs/i18n/ja/cli-reference.md) · [全ドキュメント](https://whshang.github.io/herdr-mcp/ja/)
+[Platform support](docs/i18n/ja/platform-support-matrix.md) · [自己更新ガイド](docs/i18n/ja/runtime-self-upgrade.md) · [CLI reference](docs/i18n/ja/cli-reference.md) · [全ドキュメント](https://dsshap.github.io/herdr-mcp/ja/)
 
 ## よくある質問
 

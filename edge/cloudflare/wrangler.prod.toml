@@ -6,7 +6,7 @@
 #   - an optional stable hostname is attached later with bin/herdr-cloudflare-domain;
 #   - open-source users may stay on workers.dev permanently; Custom Domain is optional.
 
-name = "herdr-edge-prod"
+name = "herdr-edge"
 main = "src/index.ts"
 compatibility_date = "2024-09-23"
 workers_dev = true
@@ -14,11 +14,11 @@ routes = []
 
 [vars]
 EDGE_ENV = "prod"
-EDGE_PROJECT = "herdr-edge-prod"
+EDGE_PROJECT = "herdr-edge"
 EDGE_VERSION = "1.7.1"
-DEFAULT_WORKSTATION_ID = "dev_01M1E4VF6VGXAMGD0CN9WE8N7M"
-OAUTH_ISSUER = "https://herdr-mcp.agentforme.cc.cd"
-LINK_UPSTREAM_ORIGIN = "https://herdr-edge-prod.whshang.workers.dev"
+DEFAULT_WORKSTATION_ID = "dev_01ARZ3NDEKTSV4RRFFQ69G5FAV"
+OAUTH_ISSUER = "https://herdr-edge.dsshap.workers.dev"
+LINK_UPSTREAM_ORIGIN = "https://herdr-edge.dsshap.workers.dev"
 CROSS_DEVICE_GRANT_ENABLED = "true"
 
 [durable_objects]

@@ -1,7 +1,7 @@
 # Runtime/Extension old<->new compatibility and rollback check (#586)
 
 Checklist row covered: *"Verify Runtime/Extension old↔new capability negotiation and
-rollback"* in [#586](https://github.com/whshang/herdr-mcp/issues/586).
+rollback"* in [#586](https://github.com/dsshap/herdr-mcp/issues/586).
 
 Automated, repeatable entry point:
 
@@ -67,7 +67,7 @@ with the new code.
 | D | fail-closed refusal of a *newer* store instead of a silent downgrade | EXISTING, run by the NEW script | `state_store::tests::future_schema_version_fails_closed`, `schema_eight_binary_refuses_v12_and_requires_compatible_rollback_state` |
 | D | rollback restores the previous schema before starting the old binary | EXISTING, run by the NEW script | `updater::tests::rollback_restores_schema_fifteen_before_starting_the_old_binary` |
 | D | scheduled/auto update refuses an undeclared schema jump | EXISTING, run by the NEW script | `updater::scheduled_tests::auto_refuses_state_schema_migration_and_points_to_explicit_update` |
-| D | end-to-end `herdr-mcp update` / `major-rollback` on a real generation | NOT COVERED (by design) | Forbidden in this check (service mutation, launchd, PROD). Live rollback evidence stays with [#728](https://github.com/whshang/herdr-mcp/issues/728) / #800 |
+| D | end-to-end `herdr-mcp update` / `major-rollback` on a real generation | NOT COVERED (by design) | Forbidden in this check (service mutation, launchd, PROD). Live rollback evidence stays with [#728](https://github.com/dsshap/herdr-mcp/issues/728) / #800 |
 | D | Windows/Linux service-manager rollback | NOT COVERED | Platform lanes own their own service tests; this check is macOS-local and touches no service manager |
 
 ## Failure semantics worth knowing

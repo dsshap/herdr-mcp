@@ -117,20 +117,20 @@ function resetTemplateFields() {
 
 function setupGuideUrl() {
   if (getLocale() === "zh") {
-    return "https://github.com/whshang/herdr-mcp/blob/main/docs/i18n/zh-CN/agent-install.md";
+    return "https://github.com/dsshap/herdr-mcp/blob/main/docs/i18n/zh-CN/agent-install.md";
   }
-  if (getLocale() === "ja") return "https://github.com/whshang/herdr-mcp/blob/main/README.ja.md";
-  return "https://github.com/whshang/herdr-mcp/blob/main/docs/i18n/en/agent-install.md";
+  if (getLocale() === "ja") return "https://github.com/dsshap/herdr-mcp/blob/main/README.ja.md";
+  return "https://github.com/dsshap/herdr-mcp/blob/main/docs/i18n/en/agent-install.md";
 }
 
 function runtimeConfigGuideUrl() {
   if (getLocale() === "zh") {
-    return "https://github.com/whshang/herdr-mcp/blob/main/docs/i18n/zh-CN/extension.md";
+    return "https://github.com/dsshap/herdr-mcp/blob/main/docs/i18n/zh-CN/extension.md";
   }
   if (getLocale() === "ja") {
-    return "https://github.com/whshang/herdr-mcp/blob/main/docs/i18n/ja/extension.md";
+    return "https://github.com/dsshap/herdr-mcp/blob/main/docs/i18n/ja/extension.md";
   }
-  return "https://github.com/whshang/herdr-mcp/blob/main/docs/i18n/en/extension.md";
+  return "https://github.com/dsshap/herdr-mcp/blob/main/docs/i18n/en/extension.md";
 }
 
 function setConnectionFailure(text) {

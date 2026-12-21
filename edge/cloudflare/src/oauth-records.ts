@@ -115,7 +115,7 @@ export interface OAuthConnectorRecord {
   alias?: string;
   /**
    * Owner-facing `<platform>-<email>` display identity, for example
-   * `grokbot-whshang@gmail.com`. Display and unambiguous CLI resolution only.
+   * `grokbot@example.com`. Display and unambiguous CLI resolution only.
    * Grants stay bound to `connector_id` and `grant_generation`.
    */
   platform_account?: string;

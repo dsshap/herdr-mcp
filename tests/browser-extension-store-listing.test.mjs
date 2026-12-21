@@ -17,9 +17,9 @@ test("Store listing SSOT matches the production extension identity and manifest"
   assert.equal(store.product_name, "Herdr MCP - Workspace Connector");
   assert.doesNotMatch(store.product_name, /—/);
   assert.equal(store.summary, manifest.description);
-  assert.match(store.item_url, new RegExp(`${STORE_ID}$`));
-  assert.match(store.homepage_url, /^https:\/\/whshang\.github\.io\/herdr-mcp\/?/);
-  assert.equal(store.support_url, "https://github.com/whshang/herdr-mcp/issues");
+  assert.equal(Object.hasOwn(store, "item_url"), false);
+  assert.match(store.homepage_url, /^https:\/\/dsshap\.github\.io\/herdr-mcp\/?/);
+  assert.equal(store.support_url, "https://github.com/dsshap/herdr-mcp/issues");
   assert.match(store.privacy_policy_url, /\/privacy\.html$/);
 });
 
@@ -63,9 +63,9 @@ test("Store package workflow prepares every main extension update without publis
   assert.doesNotMatch(workflow, /chromewebstore\.googleapis\.com|:publish|refresh[_-]?token|client[_-]?secret/i);
 });
 
-test("README languages link the frozen Store item instead of a generic search page", async () => {
+test("user is not directed to an upstream store listing | Given trilingual READMEs | When extension install links are read | Then no upstream Chrome Web Store listing URL is present", async () => {
   for (const name of ["README.md", "README.en.md", "README.ja.md"]) {
     const text = await readFile(join(root, name), "utf8");
-    assert.match(text, new RegExp(`chromewebstore\\.google\\.com/detail/${STORE_ID}`), name);
+    assert.doesNotMatch(text, /chromewebstore\.google\.com/, name);
   }
 });

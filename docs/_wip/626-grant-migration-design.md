@@ -1,6 +1,6 @@
 # WIP design: Page Assist / WebChat Control grant migration across ChatGPT re-authorization
 
-- Issue: whshang/herdr-mcp#626 (跟踪项 1:「重新授权后的 grant 迁移」)
+- Issue: dsshap/herdr-mcp#626 (跟踪项 1:「重新授权后的 grant 迁移」)
 - Status: design only. No code in this change implements this document.
 - Revision: rev 2, responds to the PI review on PR #630 (comment 6145101428).
   Source line references are against `origin/main` d193380a.

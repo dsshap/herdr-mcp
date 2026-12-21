@@ -1,6 +1,6 @@
 # Cross-device mutation lease visibility
 
-Status: design proposal for #332 A-3. Baseline: `83176c7b846c38b6397c7007bc76bf5951539782`. This document does not authorize a runtime, Edge, contract, or database change. A-1 landed in #965; A-2 and [D-1](https://github.com/whshang/herdr-mcp/pull/963) remain separate work.
+Status: design proposal for #332 A-3. Baseline: `83176c7b846c38b6397c7007bc76bf5951539782`. This document does not authorize a runtime, Edge, contract, or database change. A-1 landed in #965; A-2 and [D-1](https://github.com/dsshap/herdr-mcp/pull/963) remain separate work.
 
 ## Goal and present boundary
 

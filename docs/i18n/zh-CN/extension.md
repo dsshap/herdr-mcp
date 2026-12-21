@@ -28,7 +28,7 @@ ChatGPT composer 旁的“排队”属于浏览器交互：它等待当前回复
 
 当前 runtime 支持 STORE / STANDALONE / DEV 三种 Native Host ownership。STANDALONE 使用固定的非 Store 身份；不要用路径派生 DEV build 冒充 standalone。更老的 runtime 可能只暴露部分通道，切换 ownership 前先检查已安装 runtime。
 
-默认安装 [Herdr Chrome Web Store 官方扩展](https://chromewebstore.google.com/detail/kpcengcaammanfnbclapecdgahdmhanp)。只有 Store 不适用且 runtime 明确支持时才选 STANDALONE；DEV 只用于源码开发。
+默认安装 Herdr Chrome Web Store 官方扩展。只有 Store 不适用且 runtime 明确支持时才选 STANDALONE；DEV 只用于源码开发。
 
 当前 runtime 可直接从 GitHub 仓库生成本机可 Load unpacked 的 STANDALONE 副本，不需要 clone 源码仓库：
 

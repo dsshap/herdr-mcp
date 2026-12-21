@@ -80,6 +80,6 @@ Chrome Web Store ポリシーの参照: <https://developer.chrome.com/docs/webst
 
 ## 連絡先とサポート
 
-プロジェクトホームページ: <https://whshang.github.io/herdr-mcp/>
+プロジェクトホームページ: <https://dsshap.github.io/herdr-mcp/>
 
-サポートと issue tracker: <https://github.com/whshang/herdr-mcp/issues>
+サポートと issue tracker: <https://github.com/dsshap/herdr-mcp/issues>

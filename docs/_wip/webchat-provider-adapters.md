@@ -11,11 +11,11 @@
 > Authority: [`v1.1-browser-adapter-platform.md`](v1.1-browser-adapter-platform.md) §1, §3.1;
 > [`../releases/v1.1.0.md`](../releases/v1.1.0.md) § gates (8, 10)
 >
-> Related open work: PR [#666](https://github.com/whshang/herdr-mcp/pull/666) (browser
+> Related open work: PR [#666](https://github.com/dsshap/herdr-mcp/pull/666) (browser
 > security/dispatch qualification), issues
-> [#623](https://github.com/whshang/herdr-mcp/issues/623) (archive without tab),
-> [#624](https://github.com/whshang/herdr-mcp/issues/624) (title projection),
-> [#686](https://github.com/whshang/herdr-mcp/pull/686) (1.1 feature list).
+> [#623](https://github.com/dsshap/herdr-mcp/issues/623) (archive without tab),
+> [#624](https://github.com/dsshap/herdr-mcp/issues/624) (title projection),
+> [#686](https://github.com/dsshap/herdr-mcp/pull/686) (1.1 feature list).
 
 ## 0. Verdict
 
@@ -212,8 +212,8 @@ Risks:
 - **Live UAT re-baseline**: extension 0.1.213 evidence (create/dispatch/settle,
   second-account scope refusal) must be re-run once adapters own canonicalization.
 - **Provider-specific behaviours that must survive**: archive-without-tab
-  ([#623](https://github.com/whshang/herdr-mcp/issues/623)), title projection after the
-  first assistant turn ([#624](https://github.com/whshang/herdr-mcp/issues/624)),
+  ([#623](https://github.com/dsshap/herdr-mcp/issues/623)), title projection after the
+  first assistant turn ([#624](https://github.com/dsshap/herdr-mcp/issues/624)),
   ChatGPT composer URL rewriting (`mcp.rs:826-848`) and Claude's MAIN-world insert
   behaviour.
 - **One-way door avoided**: no Event/wire schema change in phases 0-3; adapter manifest is

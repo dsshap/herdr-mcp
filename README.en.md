@@ -4,7 +4,7 @@
 
 A standalone general-purpose local service for Web AI: let ChatGPT, Claude, Grok, and other Web AI read/write files, use Git, and run commands on your own computers without tying your setup to any single terminal, while optionally connecting built-in `pty` (macOS/Linux/Windows), Herdr App (`herdr-core`), Herdr TUI, Rex, or tmux across your fleet.
 
-**[Documentation](https://whshang.github.io/herdr-mcp/)**
+**[Documentation](https://dsshap.github.io/herdr-mcp/)**
 
 ![Herdr-MCP 1.1 Architecture](assets/architecture-en.svg)
 
@@ -13,7 +13,7 @@ A standalone general-purpose local service for Web AI: let ChatGPT, Claude, Grok
 Send this to a coding agent on the computer:
 
 ```text
-Install and configure herdr-mcp by following https://raw.githubusercontent.com/whshang/herdr-mcp/main/docs/i18n/en/agent-install.md; use the latest Stable GitHub Release, automate every safe step, and pause only when I must sign in or authorize Cloudflare, macOS Full Disk Access, or ChatGPT OAuth/Connector approval.
+Install and configure herdr-mcp by following https://raw.githubusercontent.com/dsshap/herdr-mcp/main/docs/i18n/en/agent-install.md; use the latest Stable GitHub Release, automate every safe step, and pause only when I must sign in or authorize Cloudflare, macOS Full Disk Access, or ChatGPT OAuth/Connector approval.
 ```
 
 The agent checks the machine, installs herdr-mcp, deploys the Worker, connects the workstation, and verifies the result. Herdr (TUI), herdr-core, rex, and tmux are optional terminal runtimes that you choose and install yourself; with none of them installed herdr-mcp still runs standalone (local built-in `pty` works on macOS/Linux/Windows, and only legacy pane tools `herdr_prompt`/`herdr_since`/`herdr_skill` answer `terminal_runtime_not_configured`).
@@ -117,7 +117,7 @@ Install it from the Store—or stage the exact Runtime-matched unpacked build lo
 herdr-mcp extension standalone install
 ```
 
-[Chrome Web Store](https://chromewebstore.google.com/detail/kpcengcaammanfnbclapecdgahdmhanp) · [Extension guide](docs/i18n/en/extension.md) · [Control Center](docs/i18n/en/browser-control-center.md) · [Browser continuity](docs/i18n/en/browser-continuity.md)
+[Extension guide](docs/i18n/en/extension.md) · [Control Center](docs/i18n/en/browser-control-center.md) · [Browser continuity](docs/i18n/en/browser-continuity.md)
 
 ## Check status & upgrade
 
@@ -133,7 +133,7 @@ herdr-mcp update
 
 macOS Apple Silicon, Linux x86_64, and Linux ARM64 are Production. Windows x86_64 / ARM64 are currently Candidate. WSL is unsupported.
 
-[Platform support](docs/i18n/en/platform-support-matrix.md) · [Self-upgrade](docs/i18n/en/runtime-self-upgrade.md) · [CLI reference](docs/i18n/en/cli-reference.md) · [Full documentation](https://whshang.github.io/herdr-mcp/)
+[Platform support](docs/i18n/en/platform-support-matrix.md) · [Self-upgrade](docs/i18n/en/runtime-self-upgrade.md) · [CLI reference](docs/i18n/en/cli-reference.md) · [Full documentation](https://dsshap.github.io/herdr-mcp/)
 
 ## FAQ
 

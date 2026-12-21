@@ -235,7 +235,7 @@ test("alpha.2 compact checkpoint is planner-fenced, strictly portable, and recon
   const checkpointSha256 = createHash("sha256").update(checkpointJson).digest("hex");
   const validRef = {
     kind: "git_source",
-    repo_id: "github.com/whshang/herdr-mcp",
+    repo_id: "github.com/dsshap/herdr-mcp",
     commit_sha: "0".repeat(40),
     repo_relative_path: "crates/herdr-mcp/src/state_store.rs",
     line_start: 1,
@@ -405,7 +405,7 @@ test("idempotency admission quota stays bounded while existing control resources
     expected_lease_generation: 1,
     idempotency_key: "bounded-control-lane",
     device_id: DEVICE_A,
-    repo_id: "github.com/whshang/herdr-mcp",
+    repo_id: "github.com/dsshap/herdr-mcp",
     base_commit: "e9281b488e093f522020db2a2c6100d92b69499f",
     branch_ref: "feat/bounded-control",
     status: "active",
@@ -510,7 +510,7 @@ test("routine control saturation preserves critical recovery capacity for both A
     expected_lease_generation: 1,
     idempotency_key: "routine-control-lane",
     device_id: DEVICE_A,
-    repo_id: "github.com/whshang/herdr-mcp",
+    repo_id: "github.com/dsshap/herdr-mcp",
     base_commit: "e9281b488e093f522020db2a2c6100d92b69499f",
     branch_ref: "feat/routine-control",
     status: "active",
@@ -627,7 +627,7 @@ test("execution lanes require explicit active device and portable repo/branch id
     runtime_scope: ["runtime:edge"],
   });
   assert.equal(laneA.ok, true);
-  assert.equal(laneA.lane.repo_id, "github.com/whshang/herdr-mcp");
+  assert.equal(laneA.lane.repo_id, "github.com/dsshap/herdr-mcp");
   assert.equal(laneA.lane.branch_ref, "feat/lane-a");
   assert.equal("path" in laneA.lane, false);
 
@@ -637,7 +637,7 @@ test("execution lanes require explicit active device and portable repo/branch id
     expected_lease_generation: 1,
     idempotency_key: "lane-b",
     device_id: DEVICE_B,
-    repo_id: "github.com/whshang/herdr-mcp",
+    repo_id: "github.com/dsshap/herdr-mcp",
     base_commit: "e9281b488e093f522020db2a2c6100d92b69499f",
     branch_ref: "feat/lane-b",
   });
@@ -650,7 +650,7 @@ test("execution lanes require explicit active device and portable repo/branch id
     expected_lease_generation: 1,
     idempotency_key: "lane-conflict",
     device_id: DEVICE_B,
-    repo_id: "github.com/whshang/herdr-mcp",
+    repo_id: "github.com/dsshap/herdr-mcp",
     base_commit: "e9281b488e093f522020db2a2c6100d92b69499f",
     branch_ref: "feat/lane-a",
   });
@@ -662,7 +662,7 @@ test("execution lanes require explicit active device and portable repo/branch id
     expected_lease_generation: 1,
     idempotency_key: "lane-absolute",
     device_id: DEVICE_B,
-    repo_id: "/Users/whshang/Documents/herdr-mcp",
+    repo_id: "/Users/example/Documents/herdr-mcp",
     base_commit: "e9281b488e093f522020db2a2c6100d92b69499f",
     branch_ref: "feat/path",
   });
@@ -674,7 +674,7 @@ test("execution lanes require explicit active device and portable repo/branch id
     expected_lease_generation: 1,
     idempotency_key: "lane-traversal-scope",
     device_id: DEVICE_B,
-    repo_id: "github.com/whshang/herdr-mcp",
+    repo_id: "github.com/dsshap/herdr-mcp",
     base_commit: "e9281b488e093f522020db2a2c6100d92b69499f",
     branch_ref: "feat/scope",
     file_scope: ["src/../outside"],
@@ -703,7 +703,7 @@ test("execution lanes durably bind opaque WebChat sessions and fence device reas
     expected_lease_generation: 1,
     idempotency_key: "webchat-lane-create",
     device_id: DEVICE_A,
-    repo_id: "github.com/whshang/herdr-mcp",
+    repo_id: "github.com/dsshap/herdr-mcp",
     base_commit: "e9281b488e093f522020db2a2c6100d92b69499f",
     branch_ref: "feat/webchat-lane",
     webchat_binding: binding,
@@ -813,7 +813,7 @@ test("first WebChat assignment is routine and later route removal requires expli
     expected_lease_generation: 1,
     idempotency_key: "webchat-first-assignment-lane",
     device_id: DEVICE_A,
-    repo_id: "github.com/whshang/herdr-mcp",
+    repo_id: "github.com/dsshap/herdr-mcp",
     base_commit: "e9281b488e093f522020db2a2c6100d92b69499f",
     branch_ref: "feat/webchat-first-assignment",
   });
@@ -902,7 +902,7 @@ test("active WebChat session reservation is exclusive while endpoint and account
     expected_lease_generation: 1,
     idempotency_key: key,
     device_id: DEVICE_A,
-    repo_id: "github.com/whshang/herdr-mcp",
+    repo_id: "github.com/dsshap/herdr-mcp",
     base_commit: "e9281b488e093f522020db2a2c6100d92b69499f",
     branch_ref: branchRef,
     webchat_binding: webchatBinding,
@@ -972,7 +972,7 @@ test("execution lane identity and scopes use portable canonical syntax", async (
     expected_chain_revision: lease.chain.revision,
     expected_lease_generation: 1,
     device_id: DEVICE_A,
-    repo_id: "github.com/whshang/herdr-mcp",
+    repo_id: "github.com/dsshap/herdr-mcp",
     base_commit: "e9281b488e093f522020db2a2c6100d92b69499f",
     branch_ref: "feat/portable-lane",
   };
@@ -1005,7 +1005,7 @@ test("execution lane identity and scopes use portable canonical syntax", async (
   const badRepo = await call(registry, "herdr_mcp.execution_lane.create", {
     ...base,
     idempotency_key: "portable-repo-dot-segment",
-    repo_id: "github.com/whshang/./herdr-mcp",
+    repo_id: "github.com/example/./herdr-mcp",
   });
   assert.equal(badRepo.code, "invalid_lane_identity");
 
@@ -1092,7 +1092,7 @@ test("unknown, revoked, and missing devices fail closed without auto-routing", a
     work_chain_id: created.chain.work_chain_id,
     expected_chain_revision: lease.chain.revision,
     expected_lease_generation: 1,
-    repo_id: "github.com/whshang/herdr-mcp",
+    repo_id: "github.com/dsshap/herdr-mcp",
     base_commit: "e9281b488e093f522020db2a2c6100d92b69499f",
     branch_ref: "feat/device-gate",
   };
@@ -1117,7 +1117,7 @@ test("lane lifecycle is fenced, reassign is explicit, and terminal lanes cannot 
     expected_lease_generation: 1,
     idempotency_key: "lane-state-create",
     device_id: DEVICE_A,
-    repo_id: "github.com/whshang/herdr-mcp",
+    repo_id: "github.com/dsshap/herdr-mcp",
     base_commit: "e9281b488e093f522020db2a2c6100d92b69499f",
     branch_ref: "feat/lane-state",
   });
@@ -1221,7 +1221,7 @@ test("lane lifecycle is fenced, reassign is explicit, and terminal lanes cannot 
     expected_lease_generation: 2,
     idempotency_key: "lane-state-replacement",
     device_id: DEVICE_B,
-    repo_id: "github.com/whshang/herdr-mcp",
+    repo_id: "github.com/dsshap/herdr-mcp",
     base_commit: "e9281b488e093f522020db2a2c6100d92b69499f",
     branch_ref: "feat/lane-state",
   }, PRINCIPAL_B, 7000);
@@ -1248,7 +1248,7 @@ test("fleet authority preserves execution provenance across reconstruction and W
     expected_lease_generation: 1,
     idempotency_key: "persist-lane",
     device_id: DEVICE_A,
-    repo_id: "github.com/whshang/herdr-mcp",
+    repo_id: "github.com/dsshap/herdr-mcp",
     base_commit: "e9281b488e093f522020db2a2c6100d92b69499f",
     branch_ref: "feat/persist-lane",
     webchat_binding: originalBinding,
@@ -1269,7 +1269,7 @@ test("fleet authority preserves execution provenance across reconstruction and W
     expected_lease_generation: 1,
     idempotency_key: "persist-independent-lane",
     device_id: DEVICE_A,
-    repo_id: "github.com/whshang/herdr-mcp",
+    repo_id: "github.com/dsshap/herdr-mcp",
     base_commit: "e9281b488e093f522020db2a2c6100d92b69499f",
     branch_ref: "feat/persist-independent-lane",
     webchat_binding: independentBinding,
@@ -1296,7 +1296,7 @@ test("fleet authority preserves execution provenance across reconstruction and W
   }, {
     work_chain_id: created.chain.work_chain_id,
     device_id: DEVICE_A,
-    repo_id: "github.com/whshang/herdr-mcp",
+    repo_id: "github.com/dsshap/herdr-mcp",
     base_commit: "e9281b488e093f522020db2a2c6100d92b69499f",
     branch_ref: "feat/persist-lane",
     owner_principal: PRINCIPAL_A,
@@ -1361,7 +1361,7 @@ test("fleet authority preserves execution provenance across reconstruction and W
   assert.equal(persistedRoute.lane.webchat_binding_history.length, 1);
   assert.equal(persistedRoute.lane.webchat_binding_history[0].from_webchat_binding.provider, "chatgpt");
   assert.equal(persistedRoute.lane.webchat_binding_history[0].to_webchat_binding.provider, "gemini");
-  assert.equal(persistedRoute.lane.repo_id, "github.com/whshang/herdr-mcp");
+  assert.equal(persistedRoute.lane.repo_id, "github.com/dsshap/herdr-mcp");
   assert.equal(persistedRoute.lane.branch_ref, "feat/persist-lane");
   assert.equal(persistedRoute.lane.work_chain_id, created.chain.work_chain_id);
 

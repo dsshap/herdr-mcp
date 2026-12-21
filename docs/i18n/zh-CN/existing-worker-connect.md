@@ -68,7 +68,7 @@ herdr-mcp worker connect "<pairing-address>"
 使用 Agent 安装时，可以直接把这一句话发给新电脑上的 Coding Agent：
 
 ```text
-把这台电脑加入我现有的 Herdr 设备组，请按照 https://github.com/whshang/herdr-mcp/blob/main/docs/i18n/zh-CN/existing-worker-connect.md 执行；配对地址是 <pairing-address>，等 CLI 提示时再让我输入 6 位验证码，完成后验证这台设备已经在同一个 Worker 中在线。
+把这台电脑加入我现有的 Herdr 设备组，请按照 https://github.com/dsshap/herdr-mcp/blob/main/docs/i18n/zh-CN/existing-worker-connect.md 执行；配对地址是 <pairing-address>，等 CLI 提示时再让我输入 6 位验证码，完成后验证这台设备已经在同一个 Worker 中在线。
 ```
 
 ### 3. 验证新设备

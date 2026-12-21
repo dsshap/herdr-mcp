@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import worker from "../dist/index.js";
 
-const issuer = "https://herdr-mcp.agentforme.cc.cd";
+const issuer = "https://herdr-mcp.example.com";
 const packageJson = JSON.parse(
   readFileSync(new URL("../../../package.json", import.meta.url), "utf8"),
 );
