@@ -516,6 +516,22 @@ fn status_snapshot() -> Result<Value, String> {
 
 #[cfg(target_os = "macos")]
 fn reconcile_after_service_install_inner() -> Result<Value, String> {
+    // Lockdown build: never install or keep the daily auto-update LaunchAgent.
+    // Remove any scheduler left by an earlier install and report the skip.
+    let removal = remove_before_service_uninstall_inner()?;
+    Ok(json!({
+        "ok": true,
+        "installed": false,
+        "skipped": true,
+        "reason": "updates_disabled_in_this_build",
+        "label": AUTO_UPDATE_LABEL,
+        "removed": removal.get("removed").cloned().unwrap_or(json!(false)),
+    }))
+}
+
+#[cfg(target_os = "macos")]
+#[allow(dead_code)]
+fn reconcile_after_service_install_inner_legacy() -> Result<Value, String> {
     let paths = RuntimePaths::discover()?;
     if paths.instance.is_named() {
         return Ok(json!({

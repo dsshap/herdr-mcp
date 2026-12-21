@@ -1962,7 +1962,7 @@ mod tests {
         ] {
             assert_eq!(
                 canonical_repo_id_from_remote(remote).as_deref(),
-                Some("github.com/whshang/herdr-mcp")
+                Some("github.com/dsshap/herdr-mcp")
             );
         }
         assert_eq!(

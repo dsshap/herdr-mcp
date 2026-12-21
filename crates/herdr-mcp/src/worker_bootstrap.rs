@@ -1203,7 +1203,12 @@ fn configured_or_link_edge_origin(
     Ok(crate::worker::production_link_identity()?.and_then(|identity| identity.edge_origin))
 }
 
-pub(crate) fn update_current_worker(paths: &RuntimePaths) -> Result<Value, String> {
+pub(crate) fn update_current_worker(_paths: &RuntimePaths) -> Result<Value, String> {
+    Err("updates disabled in this build".to_owned())
+}
+
+#[allow(dead_code)]
+fn update_current_worker_legacy(paths: &RuntimePaths) -> Result<Value, String> {
     let channel = crate::runtime_meta::runtime_channel();
     let has_dev_bundle_override = std::env::var_os("HERDR_MCP_EDGE_BUNDLE_PATH").is_some();
     if !worker_update_channel_allowed(channel, has_dev_bundle_override) {
@@ -1841,7 +1846,8 @@ fn run_inner(
         )?;
         cloudflare.enable_worker_subdomain(&gate, &account.id, &worker_name)?;
         cloudflare.set_worker_schedule(&gate, &account.id, &worker_name)?;
-        let edge_http = verify_health(&edge_origin, &worker_name, Some(&runtime_version))?;
+        let edge_http =
+            verify_health_after_deploy(&edge_origin, &worker_name, Some(&runtime_version))?;
         journal.advance(Phase::WorkerDeployed);
         write_journal(&journal_path, &journal)?;
         edge_http
@@ -2976,21 +2982,22 @@ struct EdgeReleaseDescriptor {
 
 fn prepare_edge_bundle(source_commit: &str, runtime_version: &str) -> Result<EdgeBundle, String> {
     if let Some(path) = std::env::var_os("HERDR_MCP_EDGE_BUNDLE_PATH") {
-        if crate::runtime_meta::runtime_channel() != "dev" {
-            return Err("HERDR_MCP_EDGE_BUNDLE_PATH is allowed only in a DEV runtime".to_owned());
-        }
+        // Lockdown fork: accept an explicitly supplied local Edge bundle for
+        // first-device bootstrap in any build channel. The operator built and
+        // deployed this bundle from the same source tree; the release-manifest
+        // download path remains the default when the variable is unset.
         let path = PathBuf::from(path);
         let metadata = fs::metadata(&path)
-            .map_err(|error| format!("cannot inspect DEV Edge bundle: {error}"))?;
+            .map_err(|error| format!("cannot inspect local Edge bundle: {error}"))?;
         if !metadata.is_file()
             || metadata.len() == 0
             || metadata.len() > EDGE_BUNDLE_MAX_BYTES as u64
         {
-            return Err("DEV Edge bundle is missing, empty, or too large".to_owned());
+            return Err("local Edge bundle is missing, empty, or too large".to_owned());
         }
         return fs::read(&path)
             .map(|bytes| EdgeBundle { bytes })
-            .map_err(|error| format!("cannot read DEV Edge bundle: {error}"));
+            .map_err(|error| format!("cannot read local Edge bundle: {error}"));
     }
 
     let tag = format!("v{runtime_version}");
@@ -3948,6 +3955,36 @@ fn verify_current_device_inventory(
     Ok(())
 }
 
+fn is_retryable_post_deploy_health_error(error: &str) -> bool {
+    error.contains("HTTP 404")
+        || error.contains("HTTP 429")
+        || error.contains("HTTP 5")
+        || error.contains("health probe failed")
+        || error.contains("timed out")
+}
+
+/// Verify Worker health, retrying only short post-deploy propagation races
+/// (404/5xx/timeouts). Validation, auth, and contract failures fail immediately.
+fn verify_health_after_deploy(
+    edge_origin: &str,
+    worker_name: &str,
+    expected_version: Option<&str>,
+) -> Result<EdgeHttpClient, String> {
+    let started = std::time::Instant::now();
+    let window = Duration::from_secs(30);
+    loop {
+        match verify_health(edge_origin, worker_name, expected_version) {
+            Ok(client) => return Ok(client),
+            Err(error) => {
+                if !is_retryable_post_deploy_health_error(&error) || started.elapsed() >= window {
+                    return Err(error);
+                }
+                std::thread::sleep(Duration::from_secs(1));
+            }
+        }
+    }
+}
+
 fn verify_health(
     edge_origin: &str,
     worker_name: &str,
@@ -4353,7 +4390,9 @@ fn resolve_worker_service_identity(
             legacy_generic_project: false,
             legacy_custom_domain: false,
         }),
-        None if !valid_worker_name(service) || !service.starts_with("herdr-edge-") => {
+        None if !valid_worker_name(service)
+            || (service != "herdr-edge" && !service.starts_with("herdr-edge-")) =>
+        {
             Err("Worker HTTP preflight service identity is not a Herdr Worker".to_owned())
         }
         None => Ok(WorkerServiceIdentity {
@@ -4901,36 +4940,16 @@ fn verify_public_oauth(edge_http: &EdgeHttpClient, edge_origin: &str) -> Result<
     Ok(())
 }
 
+/// Lockdown build: a single fixed Worker name shared by every enrolled box.
+/// The upstream hostname-derived name (`herdr-edge-<host>`) would have created
+/// a separate Worker per computer.
+const LOCKDOWN_WORKER_NAME: &str = "herdr-edge";
+
 fn worker_name() -> Result<String, String> {
-    let output = Command::new("hostname")
-        .output()
-        .map_err(|error| format!("cannot read system hostname: {error}"))?;
-    let raw = String::from_utf8_lossy(&output.stdout);
-    let mut slug = String::new();
-    let mut previous_dash = false;
-    for ch in raw.trim().to_ascii_lowercase().chars() {
-        let mapped = if ch.is_ascii_alphanumeric() { ch } else { '-' };
-        if mapped == '-' {
-            if previous_dash {
-                continue;
-            }
-            previous_dash = true;
-        } else {
-            previous_dash = false;
-        }
-        slug.push(mapped);
-    }
-    let slug = slug.trim_matches('-');
-    if slug.is_empty() {
-        return Err("cannot derive Cloudflare Worker name from hostname".to_owned());
-    }
-    let max_slug = 63usize.saturating_sub("herdr-edge-".len());
-    let slug = &slug[..slug.len().min(max_slug)];
-    let name = format!("herdr-edge-{}", slug.trim_matches('-'));
-    if valid_worker_name(&name) {
-        Ok(name)
+    if valid_worker_name(LOCKDOWN_WORKER_NAME) {
+        Ok(LOCKDOWN_WORKER_NAME.to_owned())
     } else {
-        Err("derived Cloudflare Worker name is invalid".to_owned())
+        Err("configured Worker name is invalid".to_owned())
     }
 }
 
@@ -7154,13 +7173,13 @@ mod tests {
                 binding["text"] = json!("herdr-edge-prod");
             }
             if binding["name"] == "OAUTH_ISSUER" {
-                binding["text"] = json!("https://herdr-mcp.agentforme.cc.cd");
+                binding["text"] = json!("https://herdr-mcp.example.com");
             }
         }
         validate_existing_worker_settings(
             &settings,
             "herdr-edge-prod",
-            "https://herdr-mcp.agentforme.cc.cd",
+            "https://herdr-mcp.example.com",
             "0.1.0",
             &LegacyWorkerExpectation {
                 generic_project: false,
@@ -7172,7 +7191,7 @@ mod tests {
         .unwrap();
         let metadata = worker_update_metadata(
             "herdr-edge-prod",
-            "https://herdr-mcp.agentforme.cc.cd",
+            "https://herdr-mcp.example.com",
             None,
             "1.1.0",
             &settings,
@@ -7464,5 +7483,23 @@ mod tests {
         assert_eq!(pairing.request_timeout, HTTP_TIMEOUT);
         assert!(pairing.disable_redirects);
         assert!(pairing.allow_system_fallbacks);
+    }
+    #[test]
+    fn post_deploy_health_retry_classifies_transient_vs_validation_errors() {
+        assert!(is_retryable_post_deploy_health_error(
+            "Worker health probe returned HTTP 404"
+        ));
+        assert!(is_retryable_post_deploy_health_error(
+            "Worker health probe returned HTTP 503"
+        ));
+        assert!(is_retryable_post_deploy_health_error(
+            "Worker health probe failed: timed out"
+        ));
+        assert!(!is_retryable_post_deploy_health_error(
+            "Worker health version does not match the installed release runtime"
+        ));
+        assert!(!is_retryable_post_deploy_health_error(
+            "Worker health runtime contract is invalid"
+        ));
     }
 }

@@ -500,16 +500,9 @@ async fn run_link_daemon_with_options(
                     _ => None,
                 }
             };
-            // Startup reads only the already validated last-known-good cache.
-            // Remote fetching is deliberately a separate bounded primitive: there
-            // is no safe asynchronous reload owner in this daemon yet.
-            let relays = if loopback_edge {
-                Vec::new()
-            } else {
-                let paths = crate::paths::RuntimePaths::discover()
-                    .map_err(|error| format!("herdr-link daemon: runtime paths: {error}"))?;
-                super::relay_manifest::load_cached_pool(&paths, system_now_ms() / 1000).relays
-            };
+            // Lockdown build: never fall back to shared relays (embedded or
+            // cached), even when the direct Worker route is unreachable.
+            let relays = Vec::new();
             super::ladder::TransportLadder::from_config(
                 &config.edge_url,
                 config.public_origin.as_deref(),

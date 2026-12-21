@@ -16,8 +16,8 @@ use x509_cert::{
 };
 
 pub const MANIFEST_SCHEMA_VERSION: u64 = 2;
-pub const RELEASE_REPOSITORY: &str = "whshang/herdr-mcp";
-pub const RELEASE_REPOSITORY_ID: u64 = 1_340_180_695;
+pub const RELEASE_REPOSITORY: &str = "dsshap/herdr-mcp";
+pub const RELEASE_REPOSITORY_ID: u64 = 1_505_875_814;
 pub const RELEASE_WORKFLOW: &str = ".github/workflows/rust-release.yml";
 pub const RELEASE_WORKFLOW_NAME: &str = "Rust Release";
 pub const RELEASE_ISSUER: &str = "https://token.actions.githubusercontent.com";

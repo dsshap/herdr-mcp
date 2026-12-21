@@ -632,6 +632,7 @@ pub(crate) fn admit_machine_call(
     outer_arguments: &Value,
     params: &Value,
     local_device_id: Option<&str>,
+    remote_caller: bool,
 ) -> Result<(), Value> {
     let Some(desc) = descriptor_for_method(method) else {
         return Err(refusal_json(
@@ -640,6 +641,13 @@ pub(crate) fn admit_machine_call(
             format!("unknown machine plane method '{method}'"),
         ));
     };
+    if remote_caller {
+        return Err(refusal_json(
+            method,
+            "remote_machine_access_denied",
+            "remote callers may not use the machine plane in this locked-down build",
+        ));
+    }
     let Some(object) = params.as_object() else {
         return Err(refusal_json(
             method,
@@ -1640,5 +1648,19 @@ mod tests {
             .unwrap()["code"],
             json!("invalid_params")
         );
+    }
+    #[test]
+    fn remote_machine_calls_are_refused_before_any_parameter_or_backend_work() {
+        let refusal = admit_machine_call(
+            ps::MACHINE_EXEC_METHOD,
+            &json!({}),
+            &json!({"hc_machine": "r5c", "command": "echo hi"}),
+            None,
+            true,
+        )
+        .expect_err("remote machine call must be refused");
+        assert_eq!(refusal["code"], json!("remote_machine_access_denied"));
+        assert_eq!(refusal["plane"], json!("machine"));
+        assert_eq!(refusal["delivery_state"], json!("not_delivered"));
     }
 }

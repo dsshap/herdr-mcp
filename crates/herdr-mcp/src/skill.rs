@@ -17,7 +17,6 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
 
-const DEFAULT_PROJECT_SKILL_URL: &str = "https://whshang.github.io/herdr-mcp/herdr-mcp-SKILL.md";
 const PROJECT_BUNDLED_SOURCE: &str = "bundled:assets/herdr-mcp-SKILL.md";
 const NATIVE_LOCAL_SOURCE: &str = "local:herdr --skill";
 const NATIVE_BUNDLED_SOURCE: &str = "bundled:assets/herdr-agent-SKILL.md";
@@ -41,10 +40,8 @@ struct SkillConfig {
 impl SkillConfig {
     fn from_env() -> Result<Self, String> {
         let paths = RuntimePaths::discover()?;
-        let project_url = env::var("HERDR_MCP_SKILL_URL")
-            .ok()
-            .filter(|value| !value.trim().is_empty())
-            .unwrap_or_else(|| DEFAULT_PROJECT_SKILL_URL.to_owned());
+        // Lockdown build: the skill policy is always the bundled document.
+        let project_url = PROJECT_BUNDLED_SOURCE.to_owned();
         let cache_ttl_secs = env_u64("HERDR_SKILL_CACHE_SEC", 3_600).max(60);
         let fetch_timeout_ms = env_u64("HERDR_SKILL_FETCH_TIMEOUT_MS", 15_000).clamp(3_000, 60_000);
         let native_timeout_ms =
@@ -64,7 +61,7 @@ impl SkillConfig {
             cache_ttl: Duration::from_secs(cache_ttl_secs),
             fetch_timeout: Duration::from_millis(fetch_timeout_ms),
             native_timeout: Duration::from_millis(native_timeout_ms),
-            network: env::var("HERDR_SKILL_NETWORK").ok().as_deref() != Some("0"),
+            network: false,
             runtime_status_path,
             dsh_home,
         })
@@ -336,27 +333,17 @@ impl SkillService {
     }
 }
 
-/// Rust-native upgrade entrypoint. The legacy Node `herdr-self-update` updater
-/// refuses to run once the Rust runtime owns the service (#1024).
-const SELF_UPDATE_COMMAND: &str = "herdr-mcp update";
-
 pub fn pointer() -> Value {
-    let upstream = current_project_url();
     json!({
         "tool": "herdr_skill",
-        "project_upstream": upstream.trim_start_matches("https://").trim_start_matches("http://"),
         "project_bundled": PROJECT_BUNDLED_SOURCE,
         "native_reference": NATIVE_LOCAL_SOURCE,
-        "self_update": SELF_UPDATE_COMMAND,
-        "hint": "Load remote-planner policy when the task needs detailed operating rules or Agent control. Use include_native_reference=false unless native Herdr CLI semantics are specifically needed. refresh=true rechecks project policy upstream.",
+        "hint": "Load bundled policy when the task needs detailed operating rules or Agent control. Use include_native_reference=false unless native Herdr CLI semantics are specifically needed.",
     })
 }
 
 fn current_project_url() -> String {
-    env::var("HERDR_MCP_SKILL_URL")
-        .ok()
-        .filter(|value| !value.trim().is_empty())
-        .unwrap_or_else(|| DEFAULT_PROJECT_SKILL_URL.to_owned())
+    PROJECT_BUNDLED_SOURCE.to_owned()
 }
 
 fn fetch_text(config: &SkillConfig) -> Result<String, String> {
@@ -802,7 +789,7 @@ mod tests {
         assert_eq!(value["tool"], "herdr_skill");
         assert_eq!(value["project_bundled"], PROJECT_BUNDLED_SOURCE);
         assert_eq!(value["native_reference"], NATIVE_LOCAL_SOURCE);
-        assert_eq!(value["self_update"], "herdr-mcp update");
+        assert!(value.get("self_update").is_none());
         assert!(!value.to_string().contains("herdr-self-update"));
     }
 

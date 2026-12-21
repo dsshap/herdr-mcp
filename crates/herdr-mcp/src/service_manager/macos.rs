@@ -3375,7 +3375,14 @@ fn service_environment(
     generation: &PreparedGeneration,
 ) -> Result<BTreeMap<String, String>, String> {
     let mut out = BTreeMap::new();
-    let preserve = ["HERDR_MCP_BASE_URL", "HERDR_SOCKET_PATH", "PATH"];
+    let preserve = [
+        "HERDR_MCP_BASE_URL",
+        "HERDR_SOCKET_PATH",
+        "PATH",
+        "HERDR_MCP_READONLY",
+        "HERDR_MCP_WRITE_ROOTS",
+        "HERDR_MCP_AGENT_ALLOW",
+    ];
     for key in preserve {
         if let Some(value) = inherited.get(key).filter(|value| !value.is_empty()) {
             out.insert(key.to_owned(), value.clone());

@@ -16061,7 +16061,7 @@ mod tests {
             .bind_work_memory(WorkMemoryBindingInput {
                 continuity_id: "wm:mixed",
                 project_ref: "project:mixed",
-                repo_id: "github.com/whshang/herdr-mcp",
+                repo_id: "github.com/dsshap/herdr-mcp",
                 work_chain_id: "wc_22222222222222222222222222222222",
                 provider: "chatgpt",
                 account_ref: Some("bra_chatgpt_a"),
@@ -16074,7 +16074,7 @@ mod tests {
             .bind_work_memory(WorkMemoryBindingInput {
                 continuity_id: "wm:mixed",
                 project_ref: "project:mixed",
-                repo_id: "github.com/whshang/herdr-mcp",
+                repo_id: "github.com/dsshap/herdr-mcp",
                 work_chain_id: "wc_22222222222222222222222222222222",
                 provider: "gemini",
                 account_ref: Some("bra_gemini_b"),
@@ -16212,7 +16212,7 @@ mod tests {
         let wm_resumed = store
             .work_memory_resume_by_partition(
                 "project:mixed",
-                "github.com/whshang/herdr-mcp",
+                "github.com/dsshap/herdr-mcp",
                 "wc_22222222222222222222222222222222",
                 32,
             )
@@ -16978,7 +16978,7 @@ mod tests {
             .bind_work_memory(WorkMemoryBindingInput {
                 continuity_id: "hc:legacy",
                 project_ref: "project:legacy",
-                repo_id: "github.com/whshang/herdr-mcp",
+                repo_id: "github.com/dsshap/herdr-mcp",
                 work_chain_id: "wc_dddddddddddddddddddddddddddddddd",
                 provider: "chatgpt",
                 account_ref: None,
@@ -16990,7 +16990,7 @@ mod tests {
         let hits = store
             .work_memory_search(
                 "project:legacy",
-                "github.com/whshang/herdr-mcp",
+                "github.com/dsshap/herdr-mcp",
                 "wc_dddddddddddddddddddddddddddddddd",
                 "post migration searchable",
                 5,
@@ -17008,7 +17008,7 @@ mod tests {
             .bind_work_memory(WorkMemoryBindingInput {
                 continuity_id: "wm:alpha",
                 project_ref: "project:herdr-mcp",
-                repo_id: "github.com/whshang/herdr-mcp",
+                repo_id: "github.com/dsshap/herdr-mcp",
                 work_chain_id: "wc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
                 provider: "chatgpt",
                 account_ref: Some("account-a"),
@@ -17021,7 +17021,7 @@ mod tests {
             .bind_work_memory(WorkMemoryBindingInput {
                 continuity_id: "wm:alpha",
                 project_ref: "project:herdr-mcp",
-                repo_id: "github.com/whshang/herdr-mcp",
+                repo_id: "github.com/dsshap/herdr-mcp",
                 work_chain_id: "wc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
                 provider: "gemini",
                 account_ref: Some("account-b"),
@@ -17034,7 +17034,7 @@ mod tests {
         let empty_resume = store
             .work_memory_resume_by_partition(
                 "project:herdr-mcp",
-                "github.com/whshang/herdr-mcp",
+                "github.com/dsshap/herdr-mcp",
                 "wc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
                 32,
             )
@@ -17049,7 +17049,7 @@ mod tests {
             .bind_work_memory(WorkMemoryBindingInput {
                 continuity_id: "wm:alpha-alias",
                 project_ref: "project:herdr-mcp",
-                repo_id: "github.com/whshang/herdr-mcp",
+                repo_id: "github.com/dsshap/herdr-mcp",
                 work_chain_id: "wc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
                 provider: "chatgpt",
                 account_ref: Some("account-a"),
@@ -17100,7 +17100,7 @@ mod tests {
                 space_ref: Some("project-space"),
                 session_ref: Some("shared-session"),
                 portable_source: Some(WorkMemoryPortableSourceInput {
-                    repo_id: "github.com/whshang/herdr-mcp",
+                    repo_id: "github.com/dsshap/herdr-mcp",
                     commit_sha: "0123456789abcdef0123456789abcdef01234567",
                     repo_relative_path: "crates/herdr-mcp/src/state_store.rs",
                     line_start: Some(1),
@@ -17115,21 +17115,21 @@ mod tests {
 
         for source in [
             WorkMemoryPortableSourceInput {
-                repo_id: "github.com/whshang/herdr-mcp",
+                repo_id: "github.com/dsshap/herdr-mcp",
                 commit_sha: "e9281b4",
                 repo_relative_path: "crates/herdr-mcp/src/state_store.rs",
                 line_start: None,
                 line_end: None,
             },
             WorkMemoryPortableSourceInput {
-                repo_id: "github.com/whshang/herdr-mcp",
+                repo_id: "github.com/dsshap/herdr-mcp",
                 commit_sha: "0123456789abcdef0123456789abcdef01234567",
                 repo_relative_path: "/Users/example/private",
                 line_start: None,
                 line_end: None,
             },
             WorkMemoryPortableSourceInput {
-                repo_id: "github.com/whshang/herdr-mcp",
+                repo_id: "github.com/dsshap/herdr-mcp",
                 commit_sha: "0123456789abcdef0123456789abcdef01234567",
                 repo_relative_path: "https://example.invalid/source",
                 line_start: None,
@@ -17194,14 +17194,14 @@ mod tests {
         let resume = store
             .work_memory_resume_by_partition(
                 "project:herdr-mcp",
-                "github.com/whshang/herdr-mcp",
+                "github.com/dsshap/herdr-mcp",
                 "wc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
                 32,
             )
             .unwrap()
             .unwrap();
         assert_eq!(resume.project_ref, "project:herdr-mcp");
-        assert_eq!(resume.repo_id, "github.com/whshang/herdr-mcp");
+        assert_eq!(resume.repo_id, "github.com/dsshap/herdr-mcp");
         assert_eq!(resume.work_chain_id, "wc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
         assert_eq!(resume.checkpoint_revision, 1);
         assert_eq!(resume.checkpoint.as_ref().unwrap().revision, 1);
@@ -17218,7 +17218,7 @@ mod tests {
             .bind_work_memory(WorkMemoryBindingInput {
                 continuity_id: "wm:beta",
                 project_ref: "project:herdr-mcp",
-                repo_id: "github.com/whshang/herdr-mcp",
+                repo_id: "github.com/dsshap/herdr-mcp",
                 work_chain_id: "wc_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
                 provider: "chatgpt",
                 account_ref: Some("account-a"),
@@ -17258,7 +17258,7 @@ mod tests {
         let hits = store
             .work_memory_search(
                 "project:herdr-mcp",
-                "github.com/whshang/herdr-mcp",
+                "github.com/dsshap/herdr-mcp",
                 "wc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
                 "portable-evidence-keyword result",
                 10,
@@ -19228,7 +19228,7 @@ mod tests {
                 .bind_work_memory(WorkMemoryBindingInput {
                     continuity_id: "wm:settle",
                     project_ref: "project:settle",
-                    repo_id: "github.com/whshang/herdr-mcp",
+                    repo_id: "github.com/dsshap/herdr-mcp",
                     work_chain_id,
                     provider: "chatgpt",
                     account_ref: None,
@@ -19630,7 +19630,7 @@ mod tests {
             .bind_work_memory(WorkMemoryBindingInput {
                 continuity_id: "wm:settle",
                 project_ref: "project:settle",
-                repo_id: "github.com/whshang/herdr-mcp",
+                repo_id: "github.com/dsshap/herdr-mcp",
                 work_chain_id: WORK_CHAIN,
                 provider: "chatgpt",
                 account_ref: None,

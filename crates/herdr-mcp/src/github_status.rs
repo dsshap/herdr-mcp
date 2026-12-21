@@ -877,8 +877,8 @@ mod tests {
     #[test]
     fn parses_explicit_repository_names() {
         for value in [
-            "whshang/herdr-mcp",
-            " whshang/herdr-mcp ",
+            "dsshap/herdr-mcp",
+            " dsshap/herdr-mcp ",
             "owner.with-dots/repo_name-1",
         ] {
             assert_eq!(parse_repository_name(value).as_deref(), Some(value.trim()));
@@ -905,13 +905,13 @@ mod tests {
     #[test]
     fn parses_common_github_remotes() {
         for remote in [
-            "git@github.com:whshang/herdr-mcp.git",
-            "https://github.com/whshang/herdr-mcp.git",
-            "ssh://git@github.com/whshang/herdr-mcp.git",
+            "git@github.com:dsshap/herdr-mcp.git",
+            "https://github.com/dsshap/herdr-mcp.git",
+            "ssh://git@github.com/dsshap/herdr-mcp.git",
         ] {
             assert_eq!(
                 parse_github_repository(remote).as_deref(),
-                Some("whshang/herdr-mcp")
+                Some("dsshap/herdr-mcp")
             );
         }
         assert_eq!(parse_github_repository("https://gitlab.com/x/y.git"), None);

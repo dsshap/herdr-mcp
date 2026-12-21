@@ -12267,7 +12267,7 @@ mod tests {
                 .bind_work_memory(WorkMemoryBindingInput {
                     continuity_id: "wm:dispatch-result",
                     project_ref: "project:dispatch-result",
-                    repo_id: "github.com/whshang/herdr-mcp",
+                    repo_id: "github.com/dsshap/herdr-mcp",
                     work_chain_id: WORK_CHAIN,
                     provider: "chatgpt",
                     account_ref: None,
@@ -12550,7 +12550,7 @@ mod tests {
                 .bind_work_memory(WorkMemoryBindingInput {
                     continuity_id: "wm:dispatch-result-acciso",
                     project_ref: "project:dispatch-result-acciso",
-                    repo_id: "github.com/whshang/herdr-mcp",
+                    repo_id: "github.com/dsshap/herdr-mcp",
                     work_chain_id: WORK_CHAIN,
                     provider: "chatgpt",
                     account_ref: Some(&account_a.resource_ref),

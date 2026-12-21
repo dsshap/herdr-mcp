@@ -13,7 +13,7 @@ use std::process::ExitCode;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use url::Url;
 
-const REPOSITORY: &str = "whshang/herdr-mcp";
+const REPOSITORY: &str = "dsshap/herdr-mcp";
 const API_HOST: &str = "api.github.com";
 const RAW_HOST: &str = "raw.githubusercontent.com";
 const MAX_FILES: usize = 512;
@@ -1644,7 +1644,7 @@ fn inject_key(source: &[u8], key: &str) -> Result<Vec<u8>, String> {
 }
 
 fn list_blobs(client: &Client, commit: &str) -> Result<Vec<Blob>, String> {
-    let url = format!("https://{API_HOST}/repos/whshang/herdr-mcp/git/trees/{commit}?recursive=1");
+    let url = format!("https://{API_HOST}/repos/dsshap/herdr-mcp/git/trees/{commit}?recursive=1");
     let tree: TreeResponse = get(client, &url, API_HOST)?
         .json()
         .map_err(|e| format!("cannot decode GitHub tree: {e}"))?;
@@ -1700,7 +1700,7 @@ fn list_blobs(client: &Client, commit: &str) -> Result<Vec<Blob>, String> {
 
 fn download_blob(client: &Client, commit: &str, blob: &Blob) -> Result<Vec<u8>, String> {
     let url = format!(
-        "https://{RAW_HOST}/whshang/herdr-mcp/{commit}/{}",
+        "https://{RAW_HOST}/dsshap/herdr-mcp/{commit}/{}",
         blob.repo_path
     );
     let bytes = get(client, &url, RAW_HOST)?
@@ -1731,7 +1731,7 @@ fn resolve_ref(client: &Client, reference: &str) -> Result<String, String> {
         return Ok(reference.to_ascii_lowercase());
     }
     let mut url = Url::parse(&format!(
-        "https://{API_HOST}/repos/whshang/herdr-mcp/commits/"
+        "https://{API_HOST}/repos/dsshap/herdr-mcp/commits/"
     ))
     .map_err(|e| e.to_string())?;
     url.path_segments_mut()
@@ -3943,8 +3943,8 @@ mod tests {
         let token = "ghp_standalone_test_token";
 
         for exact in [
-            "https://api.github.com/repos/whshang/herdr-mcp/commits/main",
-            "https://api.github.com:443/repos/whshang/herdr-mcp/git/trees/abc",
+            "https://api.github.com/repos/dsshap/herdr-mcp/commits/main",
+            "https://api.github.com:443/repos/dsshap/herdr-mcp/git/trees/abc",
         ] {
             let (builder, authenticated) =
                 super::authorized_get(&client, &Url::parse(exact).unwrap(), Some(token));
@@ -3973,7 +3973,7 @@ mod tests {
 
         let (unauth_builder, authenticated) = super::authorized_get(
             &client,
-            &Url::parse("https://api.github.com/repos/whshang/herdr-mcp/commits/main").unwrap(),
+            &Url::parse("https://api.github.com/repos/dsshap/herdr-mcp/commits/main").unwrap(),
             None,
         );
         assert!(!authenticated);
@@ -4000,10 +4000,10 @@ mod tests {
         );
 
         for non_api in [
-            "https://raw.githubusercontent.com/whshang/herdr-mcp/abc/extension/manifest.json",
-            "http://api.github.com/repos/whshang/herdr-mcp/commits/main",
-            "https://user:pass@api.github.com/repos/whshang/herdr-mcp/commits/main",
-            "https://api.github.com:8443/repos/whshang/herdr-mcp/commits/main",
+            "https://raw.githubusercontent.com/dsshap/herdr-mcp/abc/extension/manifest.json",
+            "http://api.github.com/repos/dsshap/herdr-mcp/commits/main",
+            "https://user:pass@api.github.com/repos/dsshap/herdr-mcp/commits/main",
+            "https://api.github.com:8443/repos/dsshap/herdr-mcp/commits/main",
             "https://api.github.com.example.test/repos",
             "https://sub.api.github.com/repos",
             "http://127.0.0.1:9000/repos",
@@ -4026,14 +4026,13 @@ mod tests {
 
     #[test]
     fn standalone_redirect_policy_blocks_cross_host_and_token_leakage() {
-        let api =
-            Url::parse("https://api.github.com/repos/whshang/herdr-mcp/commits/main").unwrap();
+        let api = Url::parse("https://api.github.com/repos/dsshap/herdr-mcp/commits/main").unwrap();
         let api2 = Url::parse("https://api.github.com/repositories/123/commits/main").unwrap();
         let raw =
-            Url::parse("https://raw.githubusercontent.com/whshang/herdr-mcp/abc/extension/m.json")
+            Url::parse("https://raw.githubusercontent.com/dsshap/herdr-mcp/abc/extension/m.json")
                 .unwrap();
         let raw2 =
-            Url::parse("https://raw.githubusercontent.com/whshang/herdr-mcp/abc/extension/a.js")
+            Url::parse("https://raw.githubusercontent.com/dsshap/herdr-mcp/abc/extension/a.js")
                 .unwrap();
 
         assert!(!super::standalone_redirect_allowed(None, &api));
@@ -4043,7 +4042,7 @@ mod tests {
 
         for disallowed in [
             &raw,
-            &Url::parse("https://github.com/whshang/herdr-mcp").unwrap(),
+            &Url::parse("https://github.com/dsshap/herdr-mcp").unwrap(),
             &Url::parse("https://objects.githubusercontent.com/a/b").unwrap(),
             &Url::parse("https://example.com/a/b").unwrap(),
             &Url::parse("http://api.github.com/repos/a/b").unwrap(),

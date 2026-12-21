@@ -258,6 +258,8 @@ impl<W: Write> UpdateProgress<W> {
     }
 }
 
+const UPDATES_DISABLED_MESSAGE: &str = "updates disabled in this build";
+
 fn auto_update_policy(
     named_instance: bool,
     update_check: bool,
@@ -1265,14 +1267,19 @@ fn reconcile_worker_with_active_runtime(paths: &RuntimePaths) -> Value {
 }
 
 fn apply(
-    manifest_override: Option<&str>,
-    with_worker: bool,
-    force: bool,
+    _manifest_override: Option<&str>,
+    _with_worker: bool,
+    _force: bool,
 ) -> Result<ExitCode, String> {
-    apply_inner(manifest_override, false, None, true, with_worker, force)
+    Err(UPDATES_DISABLED_MESSAGE.to_owned())
 }
 
 fn auto() -> Result<ExitCode, String> {
+    Err(UPDATES_DISABLED_MESSAGE.to_owned())
+}
+
+#[allow(dead_code)]
+fn auto_impl() -> Result<ExitCode, String> {
     let paths = RuntimePaths::discover()?;
     if let AutoUpdatePolicy::Skip(reason) = auto_update_policy(
         paths.instance.is_named(),
@@ -1999,18 +2006,11 @@ fn apply_inner(
 }
 
 fn major_apply() -> Result<ExitCode, String> {
-    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
-    {
-        Err("major state-schema upgrade is currently supported on macOS and Linux".to_owned())
-    }
-
-    #[cfg(any(target_os = "macos", target_os = "linux"))]
-    {
-        major_apply_with_fence(None)
-    }
+    Err(UPDATES_DISABLED_MESSAGE.to_owned())
 }
 
 #[cfg(any(target_os = "macos", target_os = "linux"))]
+#[allow(dead_code)]
 fn major_apply_with_fence(fence: Option<&ContinuousStateWriteFence>) -> Result<ExitCode, String> {
     refuse_major_upgrade_inside_managed_exec()?;
     if SCHEMA_VERSION <= MAJOR_SOURCE_SCHEMA {
@@ -2091,9 +2091,11 @@ fn major_apply_with_fence(fence: Option<&ContinuousStateWriteFence>) -> Result<E
 /// printed before the failure reason. Without this file a field failure has no
 /// recoverable cause (`cat ~/.config/herdr-mcp/major-upgrade-last-failure.log`).
 #[cfg(any(target_os = "macos", target_os = "linux"))]
+#[allow(dead_code)]
 const MAJOR_FAILURE_LOG_NAME: &str = "major-upgrade-last-failure.log";
 
 #[cfg(any(target_os = "macos", target_os = "linux"))]
+#[allow(dead_code)]
 fn record_major_failure(config_dir: &Path, message: &str) -> Option<PathBuf> {
     use std::os::unix::fs::OpenOptionsExt;
 
@@ -2432,6 +2434,7 @@ fn prepare_major_upgrade_record(
 }
 
 #[cfg(any(target_os = "macos", target_os = "linux"))]
+#[allow(dead_code)]
 fn prepare_major_upgrade_record_with_fence(
     paths: &RuntimePaths,
     state_path: &Path,
@@ -3337,7 +3340,7 @@ fn legacy_worker_swap_committed(job: &UpdateJobRecord, current_version: &str) ->
     legacy_worker_update_detail(job.detail.as_deref()) && job.version == current_version
 }
 
-pub(crate) const STOCK_1_4_1_STEPPING_STONE_NEXT_ACTION: &str = "herdr-mcp update apply --manifest https://github.com/whshang/herdr-mcp/releases/download/v1.5.2/runtime-manifest.json";
+pub(crate) const STOCK_1_4_1_STEPPING_STONE_NEXT_ACTION: &str = "herdr-mcp update apply --manifest https://github.com/dsshap/herdr-mcp/releases/download/v1.5.2/runtime-manifest.json";
 
 // Stock v1.4.1 `update_status_view` (`v1.4.1:updater.rs:2853-2860`) hardcodes top-level
 // `next_action` to `"herdr-mcp update apply"` or `"herdr-mcp worker update"` without reading
@@ -7602,17 +7605,17 @@ mod tests {
                 .build()
                 .unwrap()
         };
-        let api = request("https://api.github.com/repos/whshang/herdr-mcp/releases");
+        let api = request("https://api.github.com/repos/dsshap/herdr-mcp/releases");
         let header = api.headers().get(reqwest::header::AUTHORIZATION).unwrap();
         assert_eq!(header.to_str().unwrap(), "Bearer ghp_test_token");
         assert!(header.is_sensitive());
         for anonymous in [
             "https://objects.githubusercontent.com/a/b",
             "https://release-assets.githubusercontent.com/a/b",
-            "https://github.com/whshang/herdr-mcp/releases/download/v1/x",
+            "https://github.com/dsshap/herdr-mcp/releases/download/v1/x",
             "https://api.github.com.example.test/releases",
             "https://sub.api.github.com/releases",
-            "http://api.github.com/repos/whshang/herdr-mcp/releases",
+            "http://api.github.com/repos/dsshap/herdr-mcp/releases",
             "https://API.github.com.example.test/releases",
             "https://[::1]/releases",
         ] {
@@ -9545,7 +9548,7 @@ mod tests {
         );
         let apply_err = major_apply().unwrap_err();
         assert!(
-            apply_err.contains("offline_maintenance_required"),
+            apply_err.contains("updates disabled in this build"),
             "{apply_err}"
         );
         assert!(!root.join("service_mutated").exists());

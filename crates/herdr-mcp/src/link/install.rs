@@ -25,7 +25,7 @@ use crate::config::Config;
 use crate::instance::InstanceId;
 
 use super::ownership::{LINK_LABEL, LINK_PROD_LABEL};
-use super::run::{MACOS_DEFAULT_EDGE_URL, MACOS_LINK_KEYCHAIN_SERVICE};
+use super::run::MACOS_LINK_KEYCHAIN_SERVICE;
 
 /// Candidate-only LaunchAgent label. Distinct from live Node `link` / `link-prod`.
 pub const LINK_RUST_CANDIDATE_LABEL: &str = "dev.herdr-mcp.link-rust-candidate";
@@ -279,10 +279,6 @@ pub fn encode_candidate_plist(
 pub fn default_candidate_env() -> BTreeMap<String, String> {
     let mut env = BTreeMap::from([
         (
-            "HERDR_EDGE_URL".to_owned(),
-            MACOS_DEFAULT_EDGE_URL.to_owned(),
-        ),
-        (
             "HERDR_WORKSTATION_ID".to_owned(),
             CANDIDATE_WORKSTATION_ID.to_owned(),
         ),
@@ -425,13 +421,17 @@ fn install_candidate(home: &Path) -> Result<Value, String> {
     assert_not_protected_mutation(LINK_RUST_CANDIDATE_LABEL)?;
     let program = candidate_program_arguments(home)?;
     let mut env = default_candidate_env();
-    if let Some(edge_url) = configured_edge_ws_url(home) {
-        env.insert("HERDR_EDGE_URL".to_owned(), edge_url);
-    }
+    let Some(configured_edge_url) = configured_edge_ws_url(home) else {
+        return Err(
+            "link install refused: edge.public_origin is not configured; the built-in production fallback is disabled in this build"
+                .to_owned(),
+        );
+    };
+    env.insert("HERDR_EDGE_URL".to_owned(), configured_edge_url);
     let edge_url = env
         .get("HERDR_EDGE_URL")
         .cloned()
-        .unwrap_or_else(|| MACOS_DEFAULT_EDGE_URL.to_owned());
+        .ok_or_else(|| "link install refused: missing Edge origin".to_owned())?;
     let edge_contract = super::edge_contract::probe_edge_contract_for_rust_link(&edge_url)
         .map_err(|error| format!("link install refused: {error}"))?;
     let bytes = encode_candidate_plist(home, &program, &env)?;
@@ -802,7 +802,7 @@ mod tests {
         assert!(xml.contains(CANDIDATE_WORKSTATION_ID));
         assert!(xml.contains("herdr-edge-prod"));
         assert!(xml.contains("herdr-edge-prod-link-secret"));
-        assert!(!xml.contains("herdr-edge-dev.whshang"));
+        assert!(!xml.contains("herdr-edge-dev.example"));
         let _ = fs::remove_dir_all(&home);
     }
 
