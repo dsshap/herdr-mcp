@@ -17001,12 +17001,14 @@ mod tests {
                 crate::test_env::TempUnixSocketGuard::file(&tui_sock),
                 crate::test_env::TempUnixSocketGuard::file(&tmux_sock),
             ];
+            let mut core_terminal = sample_t7_terminal(1_796_354_951_470);
+            core_terminal["labels"] = json!({"where": "sample-workspace / cargo-test"});
             let core = FakeCoreServer::start(
                 &core_sock,
                 FakeCoreState {
                     core_id: "0123456789abcdef0123456789abcdef".to_owned(),
                     methods: full_readonly_methods(),
-                    terminals: vec![sample_t7_terminal(1_796_354_951_470)],
+                    terminals: vec![core_terminal],
                     hidden_finished: 0,
                     screen_by_addr: vec![("t7".to_owned(), "CORE_MP1_NEEDLE\nline2".to_owned())],
                 },
@@ -17259,6 +17261,17 @@ mod tests {
         );
 
         let listed_terminals = listed["terminals"].as_array().expect("terminals");
+        let core_row = listed_terminals
+            .iter()
+            .find(|t| t["backend_kind"] == json!("core"))
+            .expect("core terminal row");
+        assert_eq!(core_row["display_name"], json!("cargo-test"), "{core_row}");
+        assert_eq!(
+            core_row["workspace_name"],
+            json!("sample-workspace"),
+            "{core_row}"
+        );
+        assert_eq!(core_row["tab_name"], json!("cargo-test"), "{core_row}");
         let rex_target = listed_terminals
             .iter()
             .find(|t| t["backend_kind"] == json!("rex") && t["is_terminal"] == json!(true))
@@ -17500,6 +17513,13 @@ mod tests {
         );
         assert_eq!(by_ref["ok"], json!(true), "{by_ref}");
         assert_eq!(by_ref["target"], json!("core:t7"), "{by_ref}");
+        assert_eq!(by_ref["display_name"], json!("cargo-test"), "{by_ref}");
+        assert_eq!(
+            by_ref["workspace_name"],
+            json!("sample-workspace"),
+            "{by_ref}"
+        );
+        assert_eq!(by_ref["tab_name"], json!("cargo-test"), "{by_ref}");
 
         // 5. Rex endpoint summary, terminal rows, and `get` preserve the writable
         //    shape and honor readonly / remote read-only write restrictions

@@ -2376,48 +2376,22 @@ fn enrich_core_terminal_display(mut terminal: Value) -> Value {
         .get("labels")
         .and_then(Value::as_object)
         .and_then(|labels| labels.get("where"))
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .filter(|value| !value.is_empty());
-    let (workspace_name, tab_name) = match where_label {
-        Some(label) => match label.split_once(" / ") {
-            Some((workspace, tab)) => (
-                Some(workspace.trim().to_owned()).filter(|value| !value.is_empty()),
-                Some(tab.trim().to_owned()).filter(|value| !value.is_empty()),
-            ),
-            None => (None, Some(label.to_owned())),
-        },
-        None => (None, None),
-    };
-    let name = object
-        .get("name")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-        .map(str::to_owned);
-    let title = object
-        .get("title")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-        .map(str::to_owned);
+        .and_then(Value::as_str);
+    let name = object.get("name").and_then(Value::as_str);
+    let title = object.get("title").and_then(Value::as_str);
     let address = object
         .get("address")
         .and_then(Value::as_str)
-        .unwrap_or_default()
-        .to_owned();
-    if let Some(workspace) = workspace_name {
+        .unwrap_or_default();
+    let display =
+        crate::core_terminal::core_terminal_display_fields(where_label, name, title, address);
+    if let Some(workspace) = display.workspace_name {
         object.insert("workspace_name".to_owned(), json!(workspace));
     }
-    if let Some(tab) = tab_name.clone() {
+    if let Some(tab) = display.tab_name {
         object.insert("tab_name".to_owned(), json!(tab));
     }
-    let display_name = tab_name
-        .or(name)
-        .or(title)
-        .filter(|value| !value.is_empty())
-        .unwrap_or(address);
-    object.insert("display_name".to_owned(), json!(display_name));
+    object.insert("display_name".to_owned(), json!(display.display_name));
     terminal
 }
 

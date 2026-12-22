@@ -222,6 +222,7 @@ pub(crate) struct CoreTerminalRecord {
     pub(crate) created_ms: u64,
     pub(crate) name: Option<String>,
     pub(crate) title: String,
+    pub(crate) where_label: Option<String>,
     pub(crate) state: String,
     pub(crate) reason: Option<String>,
     pub(crate) cwd: Option<String>,
@@ -234,6 +235,53 @@ pub(crate) struct CoreTerminalRecord {
     pub(crate) keep: bool,
     pub(crate) template: Option<String>,
     pub(crate) parent: Option<String>,
+}
+
+/// Human-readable workspace/tab names derived from a herdr-core terminal's
+/// `labels.where` value (for example `herdr-mcp / grok-write-test`), falling
+/// back to `name`, `title`, then the opaque `address` for the display name.
+pub(crate) struct CoreTerminalDisplayFields {
+    pub(crate) workspace_name: Option<String>,
+    pub(crate) tab_name: Option<String>,
+    pub(crate) display_name: String,
+}
+
+pub(crate) fn core_terminal_display_fields(
+    where_label: Option<&str>,
+    name: Option<&str>,
+    title: Option<&str>,
+    address: &str,
+) -> CoreTerminalDisplayFields {
+    let where_label = where_label.map(str::trim).filter(|value| !value.is_empty());
+    let (workspace_name, tab_name) = match where_label {
+        Some(label) => match label.split_once(" / ") {
+            Some((workspace, tab)) => (
+                Some(workspace.trim().to_owned()).filter(|value| !value.is_empty()),
+                Some(tab.trim().to_owned()).filter(|value| !value.is_empty()),
+            ),
+            None => (None, Some(label.to_owned())),
+        },
+        None => (None, None),
+    };
+    let name = name
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_owned);
+    let title = title
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_owned);
+    let display_name = tab_name
+        .clone()
+        .or(name)
+        .or(title)
+        .filter(|value| !value.is_empty())
+        .unwrap_or_else(|| address.to_owned());
+    CoreTerminalDisplayFields {
+        workspace_name,
+        tab_name,
+        display_name,
+    }
 }
 
 impl CoreTerminalRecord {
@@ -254,7 +302,13 @@ impl CoreTerminalRecord {
         let target = format!("core:{}", self.address);
         let object_generation = self.object_generation(&info.endpoint_identity);
         let terminal_ref = self.terminal_ref(info);
-        json!({
+        let display = core_terminal_display_fields(
+            self.where_label.as_deref(),
+            self.name.as_deref(),
+            Some(self.title.as_str()),
+            &self.address,
+        );
+        let mut value = json!({
             "runtime": "core",
             "backend_kind": "core",
             "backend_instance": CORE_BUILTIN_ALIAS,
@@ -288,7 +342,17 @@ impl CoreTerminalRecord {
             "template": self.template,
             "parent": self.parent,
             "capabilities": capabilities_json(),
-        })
+        });
+        if let Some(object) = value.as_object_mut() {
+            if let Some(workspace) = display.workspace_name {
+                object.insert("workspace_name".to_owned(), json!(workspace));
+            }
+            if let Some(tab) = display.tab_name {
+                object.insert("tab_name".to_owned(), json!(tab));
+            }
+            object.insert("display_name".to_owned(), json!(display.display_name));
+        }
+        value
     }
 }
 
@@ -619,6 +683,14 @@ fn parse_terminal_record(raw: &Value) -> Result<CoreTerminalRecord, CoreError> {
                 format!("herdr-core terminal '{address}' missing integer 'created_ms'"),
             )
         })?;
+    let where_label = obj
+        .get("labels")
+        .and_then(Value::as_object)
+        .and_then(|labels| labels.get("where"))
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_owned);
     Ok(CoreTerminalRecord {
         address,
         created_ms,
@@ -628,6 +700,7 @@ fn parse_terminal_record(raw: &Value) -> Result<CoreTerminalRecord, CoreError> {
             .and_then(Value::as_str)
             .unwrap_or("")
             .to_owned(),
+        where_label,
         state: obj
             .get("state")
             .and_then(Value::as_str)
@@ -5916,6 +5989,68 @@ mod tests {
         // Zero pid in endpoint_generation is rejected.
         let zero_pid = "core_ref_v1|core|aaaa|unix:0:1:2:aaaa|t1|1796354951470";
         assert!(parse_core_terminal_ref(zero_pid).is_err());
+    }
+
+    #[test]
+    fn projects_human_readable_display_fields_from_where_label_with_fallbacks() {
+        let info = CoreEndpointInfo {
+            endpoint_identity: "core_test".to_owned(),
+            endpoint_generation: "unix:1:2:3:core_test".to_owned(),
+            core_name: Some("test".to_owned()),
+            version: "0.1.23".to_owned(),
+            protocol_generation: 1,
+        };
+        let labelled = json!({
+            "address": "t16",
+            "created_ms": 1_796_354_951_470_u64,
+            "name": null,
+            "title": "shell",
+            "state": "live",
+            "labels": {"where": "herdr-mcp / grok-write-test"}
+        });
+        let record = parse_terminal_record(&labelled).unwrap();
+        let row = record.to_list_json(&info);
+        assert_eq!(row["address"], json!("t16"));
+        assert_eq!(row["display_name"], json!("grok-write-test"));
+        assert_eq!(row["workspace_name"], json!("herdr-mcp"));
+        assert_eq!(row["tab_name"], json!("grok-write-test"));
+
+        let unlabelled = json!({
+            "address": "t17",
+            "created_ms": 1_796_354_951_470_u64,
+            "name": "worker-7",
+            "title": "cargo test",
+            "state": "live",
+            "labels": {"role": "worker"}
+        });
+        let row = parse_terminal_record(&unlabelled)
+            .unwrap()
+            .to_list_json(&info);
+        assert_eq!(row["display_name"], json!("worker-7"));
+        assert!(row.get("workspace_name").is_none());
+        assert!(row.get("tab_name").is_none());
+
+        let title_only = json!({
+            "address": "t18",
+            "created_ms": 1_796_354_951_470_u64,
+            "title": "cargo test",
+            "state": "live"
+        });
+        let row = parse_terminal_record(&title_only)
+            .unwrap()
+            .to_list_json(&info);
+        assert_eq!(row["display_name"], json!("cargo test"));
+
+        let address_only = json!({
+            "address": "t19",
+            "created_ms": 1_796_354_951_470_u64,
+            "title": "  ",
+            "state": "live"
+        });
+        let row = parse_terminal_record(&address_only)
+            .unwrap()
+            .to_list_json(&info);
+        assert_eq!(row["display_name"], json!("t19"));
     }
 
     #[test]
