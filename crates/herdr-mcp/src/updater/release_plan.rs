@@ -1749,13 +1749,12 @@ mod tests {
         )));
         let assets_dir = scratch.0.join("assets");
         std::fs::create_dir_all(&assets_dir).unwrap();
-        for target in ["aarch64-apple-darwin"] {
-            std::fs::write(
-                assets_dir.join(format!("herdr-mcp-{version}-{target}")),
-                format!("binary-{target}"),
-            )
-            .unwrap();
-        }
+        let target = "aarch64-apple-darwin";
+        std::fs::write(
+            assets_dir.join(format!("herdr-mcp-{version}-{target}")),
+            format!("binary-{target}"),
+        )
+        .unwrap();
         std::fs::write(
             assets_dir.join(format!("herdr-edge-{version}.mjs")),
             "export default {};\n",
