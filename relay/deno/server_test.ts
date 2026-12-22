@@ -623,8 +623,7 @@ Deno.test("pairing consume forwards valid POST byte-for-byte once, strips caller
   for (
     const variant of [
       {
-        url:
-          "https://relay-a.example/v1/pairing/allowed-edge.example/consume",
+        url: "https://relay-a.example/v1/pairing/allowed-edge.example/consume",
         pathPrefix: undefined,
       },
       {

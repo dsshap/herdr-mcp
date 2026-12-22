@@ -832,7 +832,7 @@ ok(
         && options?.method === "GET"
         && options?.credentials === "include"
         && options?.cache === "no-store",
-      json: async () => ({ id: "chatgpt-user-123", email: "Whshang1@gmail.com" }),
+      json: async () => ({ id: "chatgpt-user-123", email: "User1@example.com" }),
     }),
     console,
   });
