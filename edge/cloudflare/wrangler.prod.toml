@@ -15,7 +15,7 @@ routes = []
 [vars]
 EDGE_ENV = "prod"
 EDGE_PROJECT = "herdr-edge"
-EDGE_VERSION = "1.7.1"
+EDGE_VERSION = "1.7.2"
 DEFAULT_WORKSTATION_ID = "dev_01ARZ3NDEKTSV4RRFFQ69G5FAV"
 OAUTH_ISSUER = "https://herdr-edge.dsshap.workers.dev"
 LINK_UPSTREAM_ORIGIN = "https://herdr-edge.dsshap.workers.dev"
