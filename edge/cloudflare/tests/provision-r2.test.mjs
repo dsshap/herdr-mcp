@@ -16,7 +16,7 @@ test("provisioner parses private ARTIFACT_BUCKET bindings from wrangler configs"
   const prod = parseR2Bindings(readFileSync(path.join(DIR, "../wrangler.prod.toml"), "utf8"));
   const user = parseR2Bindings(readFileSync(path.join(DIR, "../wrangler.user.example.toml"), "utf8"));
   assert.deepEqual(dev, [{ binding: "ARTIFACT_BUCKET", bucket_name: "herdr-edge-dev-artifacts" }]);
-  assert.deepEqual(prod, [{ binding: "ARTIFACT_BUCKET", bucket_name: "herdr-edge-prod-artifacts" }]);
+  assert.deepEqual(prod, []);
   assert.deepEqual(user, []);
 });
 
@@ -34,10 +34,10 @@ test("development Wrangler config keeps OAuth identity on the development Worker
 });
 
 test("provisioner treats already-exists as success and can no-op deploy", async () => {
-  assert.equal(isAlreadyExistsError("A bucket with the name herdr-edge-prod-artifacts already exists."), true);
+  assert.equal(isAlreadyExistsError("A bucket with the name herdr-edge-dev-artifacts already exists."), true);
   const calls = [];
   const result = await provisionR2Buckets({
-    configPath: path.join(DIR, "../wrangler.prod.toml"),
+    configPath: path.join(DIR, "../wrangler.toml"),
     wrangler: "npx --yes wrangler@4",
     deploy: true,
     run: async (bin, args) => {
@@ -49,7 +49,7 @@ test("provisioner treats already-exists as success and can no-op deploy", async 
     },
   });
   assert.equal(result.ok, true);
-  assert.deepEqual(result.existing, ["herdr-edge-prod-artifacts"]);
+  assert.deepEqual(result.existing, ["herdr-edge-dev-artifacts"]);
   assert.equal(result.deployed, true);
   assert.equal(calls[0].includes("r2"), true);
   assert.equal(calls[0].includes("create"), true);
