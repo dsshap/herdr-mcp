@@ -1749,20 +1749,9 @@ mod tests {
         )));
         let assets_dir = scratch.0.join("assets");
         std::fs::create_dir_all(&assets_dir).unwrap();
-        for target in [
-            "aarch64-apple-darwin",
-            "x86_64-unknown-linux-musl",
-            "aarch64-unknown-linux-musl",
-            "x86_64-pc-windows-msvc",
-            "aarch64-pc-windows-msvc",
-        ] {
-            let suffix = if target.contains("windows") {
-                ".exe"
-            } else {
-                ""
-            };
+        for target in ["aarch64-apple-darwin"] {
             std::fs::write(
-                assets_dir.join(format!("herdr-mcp-{version}-{target}{suffix}")),
+                assets_dir.join(format!("herdr-mcp-{version}-{target}")),
                 format!("binary-{target}"),
             )
             .unwrap();
@@ -1823,8 +1812,8 @@ mod tests {
         assert_eq!(admitted_target, current_local);
         assert_eq!(migration, None);
 
-        // Also verify full release-plan admission on the current contract baseline.
-        let plan = parse_release_plan(&manifest, current_target().unwrap()).unwrap();
+        // Also verify full release-plan admission on the fork's macOS arm64 release target.
+        let plan = parse_release_plan(&manifest, "aarch64-apple-darwin").unwrap();
         assert_eq!(plan.contract, current_local);
         assert_eq!(plan.state_schema_migration, None);
 
