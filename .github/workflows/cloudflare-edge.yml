@@ -169,4 +169,4 @@ jobs:
       - name: Verify workers.dev health
         run: |
           curl --fail --silent --show-error --retry 5 --retry-all-errors \
-            https://herdr-edge-prod.whshang.workers.dev/health
+            https://herdr-edge.dsshap.workers.dev/health
