@@ -81,7 +81,7 @@ test("user receives a complete trusted manifest | Given all release assets | Whe
     assert.deepEqual(manifest.contract, { epoch: 3, hash: "sha256:test", tool_count: 18 });
     assert.equal(Object.hasOwn(manifest, "contract_migration"), false);
     assert.deepEqual(RUST_RELEASE_MATRIX, [
-      { runner: "macos-15", target: "aarch64-apple-darwin" },
+      { runner: "macmini-arm64", target: "aarch64-apple-darwin" },
       { runner: "ubuntu-24.04", target: "x86_64-unknown-linux-musl" },
       { runner: "ubuntu-24.04-arm", target: "aarch64-unknown-linux-musl" },
       { runner: "windows-2025", target: "x86_64-pc-windows-msvc" },
